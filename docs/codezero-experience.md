@@ -29,3 +29,21 @@ Install in VS Code using Extensions search `frigga.code0` or `code --install-ext
 - Status: Planned / In progress / Verified / Blocked
 
 Save evidence under docs/screenshots/codezero/. Do not claim AI usage or successful tests until performed. Never publish credentials, OTPs, access tokens, private incident details or personal data. Summarize 3–5 completed activities in README.
+
+
+## Environment Setup Verification
+
+- Date: 10 December 2026
+- AI Tool: CodeZero VS Code Extension
+- AI Provider: OpenAI Codex
+- Task: Read and summarize the project README.
+- Initial issue: Windows unelevated sandbox error.
+- Resolution: Configured the elevated Windows sandbox.
+- Outcome: CodeZero successfully read README.md and
+  summarized the planned application features.
+- File modifications: None reported by CodeZero.
+- Evidence: screenshots/codezero/00-setup-verification.png
+
+This activity is an environment verification task and
+is not counted among the five official AI-assisted
+development activities.
