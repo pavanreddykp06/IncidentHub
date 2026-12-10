@@ -1,18 +1,10 @@
 # \# IncidentHub — Testing and Verification Report
 
-
-
 # \## Overview
-
-
 
 # This document records actual automated and manual verification results for IncidentHub. Pending functionality is listed separately and is not represented as successfully tested.
 
-
-
 # \## Testing Progress
-
-
 
 # | Phase | Status |
 
@@ -28,11 +20,7 @@
 
 # | C05 — Final integration and regression testing | Pending |
 
-
-
 # \## C01 — Backend Foundation
-
-
 
 # \- Verification date: 11 December 2026
 
@@ -44,15 +32,9 @@
 
 # \- Verification approach: Independent automated testing, source code review and manual live API testing.
 
-
-
 # \### Automated Testing
 
-
-
 # Command:
-
-
 
 # ```powershell
 
@@ -60,15 +42,9 @@
 
 # ```
 
-
-
 # The Windows npm.cmd wrapper was used because CodeZero's PowerShell environment blocked npm.ps1. No system execution policy changes were required.
 
-
-
 # \### Automated Test Summary
-
-
 
 # | Metric | Actual result |
 
@@ -90,11 +66,7 @@
 
 # | Duration | 2611.3775 ms |
 
-
-
 # \### Individual Automated Test Results
-
-
 
 # | ID | Test case | Result |
 
@@ -106,7 +78,7 @@
 
 # | C01-T03 | Reject missing and invalid MongoDB URIs safely | Passed |
 
-# | C01-T04 | Validate PORT and NODE\_ENV | Passed |
+# | C01-T04 | Validate PORT and NODE_ENV | Passed |
 
 # | C01-T05 | Reject invalid CORS origins, wildcards, credentials and URL components | Passed |
 
@@ -126,19 +98,11 @@
 
 # | C01-T13 | Clean up a failed database connection without opening the HTTP port | Passed |
 
-
-
 # Evidence: \[Automated test results](screenshots/codezero/04-automated-test-results.png)
-
-
 
 # \### Dependency Security Audit
 
-
-
 # Command:
-
-
 
 # ```powershell
 
@@ -146,11 +110,7 @@
 
 # ```
 
-
-
 # Actual output:
-
-
 
 # ```text
 
@@ -158,27 +118,15 @@
 
 # ```
 
-
-
 # Result: Passed at the time of verification.
-
-
 
 # This audit checks known dependency vulnerabilities and does not establish that the entire application is free of security issues.
 
-
-
 # \### Source Code Review
-
-
 
 # The seven generated backend source files were inspected.
 
-
-
 # Review findings:
-
-
 
 # \- Environment configuration is validated before server startup.
 
@@ -200,15 +148,9 @@
 
 # \- Application construction supports dependency injection for offline testing.
 
-
-
 # Result: No blocking issues identified within the C01 scope during the AI-assisted static review.
 
-
-
 # \### Manual Integration Testing
-
-
 
 # | ID | Test | Expected result | Actual result | Status |
 
@@ -222,15 +164,9 @@
 
 # | C01-M04 | Stop backend using Ctrl+C | Server stops accepting requests | ECONNREFUSED 127.0.0.1:5000 | Passed |
 
-
-
 # \### Health API Response
 
-
-
 # Request:
-
-
 
 # ```http
 
@@ -238,15 +174,9 @@
 
 # ```
 
-
-
 # Actual response status: `200 OK`
 
-
-
 # Actual response body:
-
-
 
 # ```json
 
@@ -258,23 +188,13 @@
 
 # ```
 
-
-
 # Observed response time: 57 ms.
-
-
 
 # Observed response size displayed by Postman: 265 B.
 
-
-
 # \### Shutdown Verification
 
-
-
 # After stopping the development server using Ctrl+C, a subsequent Postman request returned:
-
-
 
 # ```text
 
@@ -282,15 +202,9 @@
 
 # ```
 
-
-
 # This confirms that the HTTP server was no longer accepting requests. Live MongoDB connection cleanup was not directly observed.
 
-
-
 # \### Manual Testing Evidence
-
-
 
 # \- \[MongoDB connection](screenshots/codezero/06-mongodb-connection.png)
 
@@ -300,11 +214,7 @@
 
 # \- \[Server shutdown verification](screenshots/codezero/09-server-shutdown-verification.png)
 
-
-
 # \### Known Limitations
-
-
 
 # \- Automated database tests use simulated connections.
 
@@ -320,11 +230,7 @@
 
 # \- Comprehensive application security testing remains pending.
 
-
-
 # \## Pending Functional and Security Tests
-
-
 
 # | Test | Expected result | Status |
 
@@ -376,11 +282,7 @@
 
 # | Responsive UI | Major workflows usable on mobile and desktop | Pending |
 
-
-
 # \## Defect and Retest Log
-
-
 
 # | Issue | Resolution | Retest result |
 
@@ -394,18 +296,10 @@
 
 # | Atlas database password unavailable | Reset database user password and configured local environment | Live connection successful |
 
-
-
 # \## Test Recording Policy
-
-
 
 # Record the verification date, command, expected result, actual result, evidence, bug-fix commit and retest outcome.
 
-
-
 # Do not mark unimplemented or untested functionality as passed. Keep credentials, tokens, OTPs and sensitive application data out of testing evidence.
 
-
-
-# Implementation commit reference: Pending.
+# Implementation commit reference: `fb48ac0`.
