@@ -29,3 +29,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.swp
+
+# CodeZero local metadata
+.code0/

@@ -1,49 +1,256 @@
-# Code0 / CodeZero — Development plan and evidence log
+# Code0 / CodeZero — Development Experience and Evidence Log
 
-Status: all five activities planned; none performed or verified yet.
+## Overview
 
-Required extension: https://marketplace.visualstudio.com/items?itemName=frigga.code0
-Install in VS Code using Extensions search `frigga.code0` or `code --install-extension frigga.code0`. Open extension and follow its actual onboarding. Confirm account, repository and supported coding agent requirements from installed version before proceeding. Do not assume access or share secrets.
+- Project: IncidentHub — IT Incident Management System
+- Developer: Pavan Kumar Reddy K P
+- AI Tool: CodeZero VS Code Extension by Frigga Cloud
+- AI Provider: OpenAI Codex
+- Extension: https://marketplace.visualstudio.com/items?itemName=frigga.code0
+- Development approach: AI-assisted implementation, human review, independent testing and evidence-based verification.
 
-## Planned activities
+## Activity Progress
 
-| ID  | When                          | Prompt to adapt to actual repository                                                                                                         | Independent verification                                                                            |
-| --- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| C01 | Before backend implementation | Review project-plan.md; propose MongoDB schemas, relationships, indexes and validation. Explain tradeoffs before editing.                    | Inspect schema, test required fields, uniqueness and relationships.                                 |
-| C02 | Authentication phase          | Implement JWT access/refresh authentication, bcrypt, secure cookies, RBAC and ownership checks. Explain middleware and security decisions.   | Valid/invalid login, missing/expired token, refresh reuse, privilege escalation, cross-user access. |
-| C03 | Recovery phase                | Implement email OTP recovery with secure generation/storage, expiry, attempt limits, resend cooldown and single-use reset authorization.     | Real delivery, wrong/expired/reused OTP, reset and session revocation.                              |
-| C04 | Incident phase                | Implement incident APIs, guest submission and private tracking, assignment and validated lifecycle. Review authorization for every endpoint. | CRUD, assignment, invalid transitions, guest tracking and privacy.                                  |
-| C05 | Final QA                      | Review code for security, validation, error handling and missing tests. Propose targeted fixes and integration tests.                        | Reproduce defects, inspect diff, run tests and record actual results.                               |
-
-## Evidence template — copy for each activity
-
-- Activity ID / date:
-- Actual prompt:
-- Code0 response and files changed:
-- Suggestions accepted/rejected and why:
-- Independent modifications:
-- Verification commands and actual results:
-- Remaining limitations:
-- Screenshot path (redacted):
-- Git commit hash:
-- Status: Planned / In progress / Verified / Blocked
-
-Save evidence under docs/screenshots/codezero/. Do not claim AI usage or successful tests until performed. Never publish credentials, OTPs, access tokens, private incident details or personal data. Summarize 3–5 completed activities in README.
-
+| ID  | Activity                                        | Status   |
+| --- | ----------------------------------------------- | -------- |
+| C01 | Backend architecture and database integration   | Verified |
+| C02 | JWT authentication and role-based authorization | Planned  |
+| C03 | Email OTP and password recovery                 | Planned  |
+| C04 | Incident management and guest reporting         | Planned  |
+| C05 | Testing, debugging and refactoring              | Planned  |
 
 ## Environment Setup Verification
 
 - Date: 10 December 2026
-- AI Tool: CodeZero VS Code Extension
-- AI Provider: OpenAI Codex
-- Task: Read and summarize the project README.
+- Task: Read and summarize the project README using CodeZero.
 - Initial issue: Windows unelevated sandbox error.
 - Resolution: Configured the elevated Windows sandbox.
-- Outcome: CodeZero successfully read README.md and
-  summarized the planned application features.
-- File modifications: None reported by CodeZero.
-- Evidence: screenshots/codezero/00-setup-verification.png
+- Outcome: CodeZero successfully read README.md and summarized the planned application features.
+- File modifications: None reported.
+- Evidence: [Setup verification](screenshots/codezero/00-setup-verification.png)
 
-This activity is an environment verification task and
-is not counted among the five official AI-assisted
-development activities.
+This setup verification is not counted among the five official AI-assisted development activities.
+
+---
+
+## C01 — Express Backend Foundation and Database Integration
+
+### Activity Details
+
+- Date: 10–11 December 2026
+- Branch: `feature/backend-foundation`
+- CodeZero work item: `6b1af362cefa7ecc43663106`
+- Status: Verified
+- CodeZero task completion: 6/6
+
+### Objective
+
+Establish a modular, secure and testable Express backend foundation for IncidentHub before implementing authentication and incident management features.
+
+### Actual Prompt
+
+> Create and formally submit a plan for the IncidentHub Express backend foundation: environment configuration and validation, Mongoose connection, app.js and server.js, GET /api/health, restricted CORS, centralized errors and 404, safe .env.example, offline node:test tests, and README setup. Use existing dependencies and ES Modules, with npm --prefix server test as verification. Planning only before approval, no PowerShell, no actual .env access, no app edits, commits or pushes.
+
+### Planning and Implementation
+
+CodeZero prepared an implementation plan consisting of six tasks:
+
+1. Validate environment configuration.
+2. Manage the Mongoose connection.
+3. Build the Express HTTP application.
+4. Wire startup and graceful shutdown.
+5. Add offline automated tests.
+6. Document backend setup.
+
+The plan was reviewed and approved before implementation. A dedicated feature branch was used to isolate backend changes.
+
+CodeZero subsequently implemented all six tasks and recorded their completion.
+
+### Files Created or Modified
+
+| File                                     | Purpose                                     |
+| ---------------------------------------- | ------------------------------------------- |
+| `server/src/app.js`                      | Express application factory and middleware  |
+| `server/src/server.js`                   | Server startup and graceful shutdown        |
+| `server/src/config/env.js`               | Environment configuration validation        |
+| `server/src/config/db.js`                | Mongoose connection management              |
+| `server/src/middleware/error-handler.js` | Sanitized JSON error responses              |
+| `server/src/middleware/not-found.js`     | Unknown route handling                      |
+| `server/src/routes/health.routes.js`     | Database-aware health endpoint              |
+| `server/.env.example`                    | Credential-free environment template        |
+| `server/tests/env.test.js`               | Environment validation tests                |
+| `server/tests/health.test.js`            | Health endpoint and middleware tests        |
+| `server/tests/server.test.js`            | Startup and shutdown tests                  |
+| `server/package.json`                    | Automated test script                       |
+| `README.md`                              | Backend setup and verification instructions |
+
+### Challenges and Human Intervention
+
+| Challenge                                                         | Human intervention                                                                   | Outcome                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Read-only planning environment prevented plan file creation       | Manually created the plan file in the local CodeZero plans directory                 | Plan successfully submitted and approved            |
+| Plan-format warnings concerning Context and Verification sections | Reviewed the plan and its verification requirements before approval                  | Plan accepted; all six tasks subsequently completed |
+| HTTP 502 while starting the first task                            | Retried the existing work item                                                       | Subsequent attempt progressed                       |
+| Git dubious ownership error                                       | Configured repository-specific Git safe.directory trust                              | CodeZero resumed implementation                     |
+| PowerShell blocked npm.ps1 with PSSecurityException               | Executed npm.cmd instead of changing the system execution policy                     | All 13 automated tests passed                       |
+| Database password unavailable                                     | Reset the Atlas database user password and configured the local environment manually | Live MongoDB connection established                 |
+
+### Suggestions Accepted and Engineering Decisions
+
+- Accepted separation of Express application construction from server startup to improve testability.
+- Accepted environment validation with sanitized error messages.
+- Accepted explicit CORS origin restrictions and a 100 KB JSON request body limit.
+- Accepted database-aware health checks with HTTP 200 and 503 responses.
+- Accepted dependency injection for offline tests.
+- Accepted graceful shutdown handling for SIGINT and SIGTERM.
+- Used Node.js built-in test runner without introducing an additional testing framework.
+- Avoided unrestricted Git ownership exceptions and changes to PowerShell execution policies.
+- Kept actual environment credentials outside AI-assisted implementation and version control.
+- Deferred authentication, authorization, rate limiting and additional security middleware to later development activities.
+
+### Independent Verification
+
+The developer independently executed:
+
+```powershell
+npm.cmd --prefix server test
+```
+
+Actual results:
+
+- Total tests: 13
+- Passed: 13
+- Failed: 0
+- Cancelled: 0
+- Skipped: 0
+- Todo: 0
+- Duration: 2611.3775 ms
+
+The tests covered environment validation, database readiness, CORS restrictions, error handling, startup ordering and simulated database cleanup.
+
+CodeZero's original test execution was blocked by PowerShell before tests ran. The successful results above were obtained independently in the developer's terminal and subsequently recorded by CodeZero as user-run evidence.
+
+Dependency audit:
+
+```powershell
+npm.cmd --prefix server audit
+```
+
+Actual result: `found 0 vulnerabilities`.
+
+All seven backend source files were inspected through a separate AI-assisted review of the generated implementation. No blocking issues were identified within the C01 scope.
+
+### Live Application Verification
+
+The developer manually configured MongoDB Atlas credentials in the ignored local environment file and started the backend:
+
+```powershell
+npm.cmd --prefix server run dev
+```
+
+Actual output:
+
+```text
+Backend listening on port 5000.
+```
+
+The server implementation waits for MongoDB connectivity before opening the HTTP port.
+
+| Verification                     | Actual result                              |
+| -------------------------------- | ------------------------------------------ |
+| Initial MongoDB Atlas connection | Successful                                 |
+| Express server startup           | Successful                                 |
+| GET /api/health                  | HTTP 200 OK, {"status":"ok"}               |
+| Health API response time         | 57 ms for the observed request             |
+| GET /api/unknown                 | HTTP 404 Not Found, confirmed by developer |
+| Stop server using Ctrl+C         | Subsequent request returned ECONNREFUSED   |
+
+### Evidence
+
+- [Architecture planning](screenshots/codezero/01-architecture-planning.png)
+- [Plan approval](screenshots/codezero/02-plan-approved.png)
+- [Backend implementation and troubleshooting](screenshots/codezero/03-backend-implementation.png)
+- [Independent automated test results](screenshots/codezero/04-automated-test-results.png)
+- [CodeZero task completion](screenshots/codezero/05-backend-tasks-completed.png)
+- [MongoDB connection and server startup](screenshots/codezero/06-mongodb-connection.png)
+- [Health API verification](screenshots/codezero/07-health-api-verification.png)
+- [404 error handler verification](screenshots/codezero/08-error-handler-verification.png)
+- [Server shutdown verification](screenshots/codezero/09-server-shutdown-verification.png)
+
+### Outcome and Learning
+
+CodeZero assisted with converting architectural requirements into a modular backend implementation, organizing the work into reviewable tasks and generating automated tests.
+
+The activity demonstrated that AI-generated code requires independent verification. Tool execution failures were resolved through targeted human intervention without weakening system-wide security settings.
+
+The resulting backend provides a reusable foundation for authentication, incident management and subsequent application features.
+
+### Remaining Limitations
+
+- Automated tests use simulated database connections rather than live database operations.
+- Actual MongoDB document creation, retrieval and updates remain untested.
+- Live database disconnection during shutdown was not directly observed.
+- The shutdown request verifies that the HTTP server stopped accepting connections.
+- Live database failure and recovery have not been tested.
+- Passing all tests does not establish complete code coverage.
+- A dependency audit is not a comprehensive application security audit.
+- Authentication and incident management are outside the C01 implementation scope.
+
+### Git References
+
+- Initial scaffold commit: `b7fcb49`
+- CodeZero metadata ignore commit: `8bce0e5`
+- Implementation commit: `fb48ac0`
+
+---
+
+## C02 — JWT Authentication and Role-Based Authorization
+
+Status: Planned
+
+Implement secure authentication, password hashing, session management, role-based authorization and ownership checks.
+
+Independent verification will include valid and invalid login, missing or expired tokens, refresh token reuse, privilege escalation and unauthorized access.
+
+## C03 — Email OTP and Password Recovery
+
+Status: Planned
+
+Implement secure OTP generation and storage, expiry, attempt limits, resend cooldown and single-use password reset authorization.
+
+Independent verification will include email delivery, invalid and expired OTPs, OTP reuse, password reset and session revocation.
+
+## C04 — Incident Management and Guest Reporting
+
+Status: Planned
+
+Implement incident APIs, guest submission, private tracking, assignment, comments and validated lifecycle transitions.
+
+Independent verification will include incident persistence, authorization, assignment, invalid transitions and guest tracking privacy.
+
+## C05 — Testing, Debugging and Refactoring
+
+Status: Planned
+
+Review the completed application for security, validation, error handling, maintainability and missing tests.
+
+Independent verification will include defect reproduction, implementation review, regression testing and final integration testing.
+
+---
+
+## Evidence Recording Guidelines
+
+For each activity, record:
+
+- Activity ID and date.
+- Actual prompt.
+- CodeZero response and files changed.
+- Suggestions accepted or rejected and reasons.
+- Human modifications and interventions.
+- Verification commands and actual results.
+- Remaining limitations.
+- Redacted screenshot paths.
+- Git commit references.
+- Final activity status.
+
+Never publish credentials, OTPs, access tokens, private incident details or sensitive personal information. Only claim activities and verification results that were actually performed.
