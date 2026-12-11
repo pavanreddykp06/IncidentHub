@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
+import { incidentEvents, persistActivity } from '../incidents/activity.js';
 import { severities, statuses } from '../incidents/workflow.js';
+import { IncidentActivity } from './incident-activity.js';
 
 const guestContactSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -24,6 +26,7 @@ const incidentSchema = new mongoose.Schema({
   trackingDigest: { type: String, select: false, immutable: true, match: /^[a-f0-9]{64}$/ },
   engineerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   archivedAt: { type: Date, default: null },
+  commentRevision: { type: Number, select: false },
 }, {
   timestamps: true,
   toJSON: { transform: removePrivateFields },
@@ -45,17 +48,34 @@ for (const scope of [{}, { reporterId: 1 }, { engineerId: 1 }]) {
 
 export const Incident = mongoose.model('Incident', incidentSchema);
 
-export const incidentRepository = {
-  create: (fields) => Incident.create(fields),
-  findOne: (filter) => Incident.findOne(filter).lean().exec(),
-  update: (filter, changes) => Incident.findOneAndUpdate(filter, { $set: changes }, {
-    returnDocument: 'after', runValidators: true,
-  }).lean().exec(),
-  async list(filter, { sort, skip, limit }) {
-    const [items, total] = await Promise.all([
-      Incident.find(filter).sort(sort).skip(skip).limit(limit).lean().exec(),
-      Incident.countDocuments(filter).exec(),
-    ]);
-    return { items, total };
-  },
-};
+export function createIncidentRepository({ model = Incident, activities = IncidentActivity,
+  transaction = (work) => model.db.transaction(work) } = {}) {
+  const system = { actorType: 'system' };
+  return {
+    create: (fields, actor = system) => transaction(async (session) => {
+      const [created] = await model.create([fields], { session });
+      await persistActivity(activities, incidentEvents(null, created, actor), session);
+      return created;
+    }),
+    findOne: (filter) => model.findOne(filter).lean().exec(),
+    aggregate: (pipeline) => model.aggregate(pipeline).exec(),
+    update: (filter, changes, actor = system) => transaction(async (session) => {
+      const before = await model.findOne(filter).session(session).lean().exec();
+      if (!before) return null;
+      const after = await model.findOneAndUpdate({ ...filter, _id: before._id }, { $set: changes }, {
+        returnDocument: 'after', runValidators: true, session,
+      }).lean().exec();
+      if (after) await persistActivity(activities, incidentEvents(before, after, actor), session);
+      return after;
+    }),
+    async list(filter, { sort, skip, limit }) {
+      const [items, total] = await Promise.all([
+        model.find(filter).sort(sort).skip(skip).limit(limit).lean().exec(),
+        model.countDocuments(filter).exec(),
+      ]);
+      return { items, total };
+    },
+  };
+}
+
+export const incidentRepository = createIncidentRepository();

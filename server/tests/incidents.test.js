@@ -6,7 +6,9 @@ import test from 'node:test';
 import { createApp } from '../src/app.js';
 import { createAccessTokens } from '../src/auth/tokens.js';
 import { createWithReference } from '../src/incidents/persistence.js';
-import { Incident } from '../src/models/incident.js';
+import { createIncidentRepository, Incident } from '../src/models/incident.js';
+import { IncidentActivity } from '../src/models/incident-activity.js';
+import { createCommentRepository, IncidentComment } from '../src/models/incident-comment.js';
 import { RefreshSession } from '../src/models/refresh-session.js';
 import { User } from '../src/models/user.js';
 import { startServer } from '../src/server.js';
@@ -20,6 +22,7 @@ const reporter = '2'.repeat(24);
 const engineer = '3'.repeat(24);
 const other = '4'.repeat(24);
 const inactive = '5'.repeat(24);
+const emptyReporter = '6'.repeat(24);
 const sessionId = 'a'.repeat(24);
 const fields = { title: ' Printer [down] ', description: ' Offline ', category: ' HARDWARE ' };
 const reference = 'INC-ABCDEF1234567890';
@@ -35,11 +38,26 @@ function matches(row, filter) {
   });
 }
 
-async function fixture(t) {
-  const roles = new Map([[admin, 'Admin'], [reporter, 'Reporter'], [engineer, 'Engineer'], [other, 'Reporter']]);
+async function fixture(t, dependencies) {
+  const roles = new Map([[admin, 'Admin'], [reporter, 'Reporter'], [engineer, 'Engineer'], [other, 'Reporter'],
+    [emptyReporter, 'Reporter']]);
   const users = { findActiveById: async (id) => roles.has(id) ? { _id: id, role: roles.get(id) } : null };
   const sessions = { findLive: async (id) => id === sessionId ? {} : null };
   const rows = [];
+  const commentRows = [];
+  const comments = {
+    async create(filter, content, actor) {
+      if (!rows.some((row) => matches(row, filter))) return null;
+      const item = { _id: commentRows.length + 1, reference: filter.reference, content, createdAt: new Date(0),
+        author: { _id: actor.actorId, name: 'Account', email: 'private' } };
+      commentRows.unshift(item);
+      return item;
+    },
+    async list(reference, { skip, limit }) {
+      const found = commentRows.filter((row) => row.reference === reference);
+      return { items: found.slice(skip, skip + limit), total: found.length };
+    },
+  };
   let stale = false;
   let serial = 0;
   const incidents = {
@@ -69,7 +87,8 @@ async function fixture(t) {
   };
   const tokens = createAccessTokens(auth);
   const app = createApp({ config, isDatabaseReady: () => true, authDependencies: { users, sessions },
-    incidentDependencies: { incidents, generateReference: () => 'INC-' + String(++serial).padStart(16, '0') } });
+    incidentDependencies: { incidents, comments, generateReference: () => 'INC-' + String(++serial).padStart(16, '0'),
+      ...dependencies } });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
@@ -77,7 +96,8 @@ async function fixture(t) {
     const headers = {};
     if (id) headers.Authorization = 'Bearer ' + await tokens.sign(id, sessionId);
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/incidents' + path, {
+    const route = path.startsWith('/api/') ? path : '/api/incidents' + path;
+    const response = await fetch('http://127.0.0.1:' + server.address().port + route, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await response.json();
@@ -130,6 +150,8 @@ test('startup waits for incident indexes and cleans up after index failure', asy
   const gate = Promise.withResolvers();
   const started = Promise.withResolvers();
   const events = [];
+  t.mock.method(IncidentActivity, 'createIndexes', async () => events.push('activity indexes'));
+  t.mock.method(IncidentComment, 'createIndexes', async () => events.push('comment indexes'));
   t.mock.method(Incident, 'createIndexes', () => { started.resolve(); return gate.promise; });
   const starting = startServer(config, {
     connect: async () => {}, disconnect: async () => events.push('disconnect'),
@@ -147,7 +169,195 @@ test('startup waits for incident indexes and cleans up after index failure', asy
     connect: async () => {}, disconnect: async () => events.push('disconnect'),
     makeServer: () => assert.fail('HTTP started despite the incident index failure'),
   }), failure);
-  assert.deepEqual(events, ['HTTP server', 'disconnect', 'disconnect']);
+  assert.deepEqual(events, ['activity indexes', 'comment indexes', 'HTTP server', 'disconnect', 'disconnect']);
+});
+
+test('activity endpoint is scoped, paginated, and strips private event fields', async (t) => {
+  const listings = [];
+  const event = { _id: 'event', action: 'created', actorType: 'guest', actorId: other,
+    next: { status: 'Open', guestContact: 'private', trackingDigest: 'private', content: 'private' } };
+  const { request } = await fixture(t, { activities: {
+    async list(reference, options) {
+      listings.push({ reference, ...options });
+      return options.skip ? { items: [event], total: 1 } : { items: [], total: 0 };
+    },
+  } });
+  const incident = await request(reporter, '', 'POST', fields, 201);
+  const path = '/' + incident.reference;
+  assert.deepEqual(await request(reporter, path + '/activity'), { items: [], total: 0, page: 1, limit: 20 });
+  await request(other, path + '/activity', 'GET', undefined, 404);
+  await request(reporter, path + '/activity?limit=101', 'GET', undefined, 400);
+  await request(admin, path + '/archive', 'POST');
+  await request(reporter, path + '/activity?archived=true', 'GET', undefined, 403);
+  assert.deepEqual(await request(admin, path + '/activity?archived=true&page=2&limit=1'), {
+    items: [{ id: 'event', action: 'created', actorType: 'guest', actorId: null, next: { status: 'Open' } }],
+    total: 1, page: 2, limit: 1,
+  });
+  assert.deepEqual(listings, [{ reference: incident.reference, skip: 0, limit: 20 },
+    { reference: incident.reference, skip: 1, limit: 1 }]);
+});
+
+test('comments enforce incident visibility, validate content, and paginate archived reads for Admins', async (t) => {
+  const { request } = await fixture(t);
+  const incident = await request(reporter, '', 'POST', fields, 201);
+  const path = '/' + incident.reference;
+  const comments = path + '/comments';
+  await request(null, comments, 'GET', undefined, 401);
+  await request(other, comments, 'GET', undefined, 404);
+  await request(engineer, comments, 'POST', { content: 'Unassigned' }, 404);
+  for (const body of [{ content: ' ' }, { content: 'x'.repeat(2001) }, { content: 'Valid', authorId: admin }]) {
+    await request(reporter, comments, 'POST', body, 400);
+  }
+  const first = await request(reporter, comments, 'POST', { content: ' First ' }, 201);
+  assert.equal(first.content, 'First');
+  assert.deepEqual(first.author, { id: reporter, name: 'Account' });
+  await request(admin, path + '/assignment', 'PATCH', { engineerId: engineer });
+  const second = await request(engineer, comments, 'POST', { content: 'Second' }, 201);
+  assert.deepEqual(await request(engineer, comments + '?limit=1'), { items: [second], total: 2, page: 1, limit: 1 });
+  assert.deepEqual(await request(engineer, comments + '?page=2&limit=1'), { items: [first], total: 2, page: 2, limit: 1 });
+  await request(admin, path + '/archive', 'POST');
+  await request(admin, comments, 'POST', { content: 'Archived' }, 404);
+  await request(reporter, comments + '?archived=true', 'GET', undefined, 403);
+  assert.deepEqual((await request(admin, comments + '?archived=true')).items, [second, first]);
+});
+
+test('dashboard scopes every facet, casts account IDs, and returns stable UTC and empty buckets', async (t) => {
+  const date = new Date('2026-01-01T00:00:00Z');
+  const rows = [
+    { reference: 'visible', title: 'One', reporterId: reporter, engineerId: engineer, status: 'Open',
+      category: 'hardware', severity: 'Critical', createdAt: date, trackingDigest: 'private' },
+    { reference: 'unassigned', reporterId: other, status: 'Closed', category: 'software', severity: 'Low' },
+    { reference: 'archived', reporterId: reporter, archivedAt: date, status: 'Open', severity: 'Critical' },
+  ];
+  const { request } = await fixture(t, { now: () => date, incidents: {
+    async aggregate(pipeline) {
+      const [{ $match: scope }, { $facet: facets }] = pipeline;
+      assert.equal(scope.archivedAt, null);
+      function normalize(filter) {
+        return Object.fromEntries(Object.entries(filter).map(([key, value]) => {
+          if (key === '$or') return [key, value.map(normalize)];
+          if (key === 'reporterId' || key === 'engineerId') {
+            assert.equal(value._bsontype, 'ObjectId');
+            return [key, value.toString()];
+          }
+          return [key, value];
+        }));
+      }
+      const visible = rows.filter((row) => matches(row, normalize(scope)));
+      assert.equal(facets.recent[1].$limit, 10);
+      assert.equal(facets.recent[2].$project.trackingDigest, undefined);
+      assert.deepEqual(facets.trend[0].$match.createdAt,
+        { $gte: new Date('2025-12-03T00:00:00Z'), $lt: new Date('2026-01-02T00:00:00Z') });
+      const group = (key) => Array.from(new Set(visible.map((item) => item[key])), (_id) => ({
+        _id, count: visible.filter((item) => item[key] === _id).length,
+      }));
+      return [{ total: [{ count: visible.length }], statuses: group('status'), severities: group('severity'),
+        categories: group('category'), recent: visible, trend: visible.some((item) => item.createdAt === date)
+          ? [{ _id: '2026-01-01', count: 1 }] : [],
+        unassigned: [{ count: visible.filter((item) => !item.engineerId).length }] }];
+    },
+  } });
+  const route = '/api/dashboard/summary';
+  await request(null, route, 'GET', undefined, 401);
+  const owned = await request(reporter, route);
+  assert.deepEqual(owned, await request(engineer, route));
+  assert.equal(owned.total, 1);
+  assert.equal(owned.critical, 1);
+  assert.equal(owned.status.Closed, 0);
+  assert.equal(Object.hasOwn(owned, 'unassigned'), false);
+  assert.equal(Object.hasOwn(owned.recent[0], 'trackingDigest'), false);
+  assert.equal(owned.trend.length, 30);
+  assert.deepEqual(owned.trend[0], { date: '2025-12-03', count: 0 });
+  assert.deepEqual(owned.trend.at(-1), { date: '2026-01-01', count: 1 });
+  const global = await request(admin, route);
+  assert.equal(global.total, 2);
+  assert.equal(global.unassigned, 1);
+  assert.equal(global.status.Closed, 1);
+  const empty = await request(emptyReporter, route);
+  assert.equal(empty.total, 0);
+  assert.deepEqual(empty.recent, []);
+  assert.deepEqual(empty.distributions.category, []);
+  assert.deepEqual(empty.status, { Open: 0, Investigating: 0, 'In Progress': 0, Resolved: 0, Closed: 0 });
+  assert.deepEqual(empty.distributions.severity, { Low: 0, Medium: 0, High: 0, Critical: 0 });
+  assert.equal(empty.trend.length, 30);
+  assert.ok(empty.trend.every(({ count }) => count === 0));
+});
+
+test('comment persistence guards the incident first and passes a shared session to both inserts', async () => {
+  const session = {};
+  const filter = { reference, archivedAt: null, reporterId: reporter };
+  const actor = { actorType: 'account', actorId: reporter };
+  const calls = [];
+  let matchedCount = 0;
+  const repository = createCommentRepository({
+    transaction: (work) => work(session),
+    incidents: { updateOne(scope, update, options) {
+      assert.deepEqual(scope, filter);
+      assert.deepEqual(update, { $inc: { commentRevision: 1 } });
+      assert.deepEqual(options, { session, timestamps: false });
+      calls.push('guard');
+      return { exec: async () => ({ matchedCount }) };
+    } },
+    users: { findById: () => ({ select() { return this; }, session() { return this; }, lean() { return this; },
+      exec: async () => ({ _id: reporter, name: 'Reporter' }) }) },
+    comments: { async create([data], options) {
+      assert.equal(options.session, session);
+      calls.push('comment');
+      return [{ _id: 'comment', toObject: () => ({ _id: 'comment', ...data }) }];
+    } },
+    activities: { async insertMany(events, options) {
+      assert.equal(options.session, session);
+      assert.deepEqual(events, [{ reference, ...actor, action: 'comment_created', next: { commentId: 'comment' } }]);
+      calls.push('activity');
+    } },
+  });
+  assert.equal(await repository.create(filter, 'private comment text', actor), null);
+  assert.deepEqual(calls, ['guard']);
+  matchedCount = 1;
+  assert.equal((await repository.create(filter, 'private comment text', actor)).content, 'private comment text');
+  assert.deepEqual(calls, ['guard', 'guard', 'comment', 'activity']);
+});
+
+test('incident repository writes allowlisted events in the mutation transaction and rolls back on failure', async () => {
+  const session = {};
+  let row;
+  let failWrite = false;
+  const events = [];
+  const query = (exec) => ({ lean() { return this; }, session(value) { assert.equal(value, session); return this; }, exec });
+  const repository = createIncidentRepository({
+    transaction: async (work) => {
+      const previous = row;
+      try { return await work(session); } catch (error) { row = previous; throw error; }
+    },
+    model: {
+      async create([data], options) {
+        assert.equal(options.session, session);
+        row = { _id: reference, ...data };
+        return [row];
+      },
+      findOne: () => query(() => row),
+      findOneAndUpdate(filter, { $set }, options) {
+        assert.equal(filter._id, reference);
+        assert.equal(options.session, session);
+        return query(() => { row = { ...row, ...$set }; return row; });
+      },
+    },
+    activities: { async insertMany(batch, options) {
+      assert.equal(options.session, session);
+      if (failWrite) throw new Error('private database error');
+      events.push(...batch);
+    } },
+  });
+  await repository.create({ reference, status: 'Open', guestContact: 'private' }, { actorType: 'guest' });
+  await repository.update({ reference }, { engineerId: engineer, severity: 'Critical' }, { actorType: 'account', actorId: admin });
+  assert.deepEqual(events.map(({ action }) => action), ['created', 'severity_changed', 'assigned']);
+  assert.equal(Object.hasOwn(events[0].next, 'guestContact'), false);
+  assert.equal(events[2].actorId, admin);
+  assert.deepEqual(events[2].previous, { engineerId: null });
+  assert.deepEqual(events[2].next, { engineerId: engineer });
+  failWrite = true;
+  await assert.rejects(repository.update({ reference }, { status: 'Investigating' }), { type: 'incident.unavailable' });
+  assert.equal(row.status, 'Open');
 });
 
 test('protected incident creation, ownership, assignment, workflow, archive and restore', async (t) => {

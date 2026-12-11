@@ -92,7 +92,7 @@ For production, set `NODE_ENV=production` and supply the production configuratio
 npm --prefix server start
 ```
 
-The HTTP port opens after MongoDB connects and creates the required `users` and `refreshsessions` indexes. If startup fails, check the environment variables, Atlas network access, database index permissions, and whether the HTTP port is already in use.
+The HTTP port opens after MongoDB connects and creates the required user, refresh session, incident, activity, and comment indexes. If startup fails, check the environment variables, Atlas network access, database index permissions, and whether the HTTP port is already in use.
 
 ### Health Endpoint
 
@@ -160,6 +160,16 @@ In `refreshsessions`, match that same `userId` as an ObjectId and `revokedAt: nu
 
 ### Incident API
 
+`POST /api/incidents/:reference/comments` accepts a JSON body such as `{ "content": "Replacement ordered" }`. Content is trimmed and must contain 1 to 2,000 characters. The response is `201` with an item containing `id`, `author` (`id` and `name`), `content`, `createdAt`, and `updatedAt`. The comment and its activity entry commit together.
+
+`GET /api/incidents/:reference/comments` returns `{ items, total, page, limit }`, newest first, with ID breaking timestamp ties. It uses the activity endpoint's pagination and visibility rules. Both routes require Bearer authentication. Admins can read archived comments using `archived=true`. Creation on archived incidents and access to incidents outside the caller's scope return `404`. Invalid input returns `400`, and an archive query from a non-Admin returns `403`. Guest tracking does not expose comments.
+
+`GET /api/incidents/:reference/activity` returns `{ items, total, page, limit }` for incidents visible to the authenticated account. Reporters see incidents they reported. Engineers also see incidents assigned to them. Admins see all active incidents and can use `archived=true` to read archived history. The default page is 1 and the default limit is 20. The maximum page and limit are 1,000 and 100. Entries are ordered newest first, with ID breaking timestamp ties.
+
+Entries include an ID, action, actor type, actor ID for accounts, timestamp (`createdAt`), and available `previous` and `next` values. For example, an `assigned` entry can have `previous: { "engineerId": null }` and `next: { "engineerId": "507f1f77bcf86cd799439011" }`. History covers creation, assignment, reassignment, metadata and severity edits, status transitions, reopening, archival, restoration, and comment creation. Guest contact data, tracking and authentication credentials, and comment text are excluded. Existing incidents have an empty history until their first audited mutation.
+
+Audited writes require a MongoDB replica set or sharded deployment because the incident mutation and its activity entries commit in one transaction. An activity write failure rolls back the mutation. Startup creates incident, activity, and comment indexes before HTTP begins listening.
+
 Protected incident requests use `Authorization: Bearer <accessToken>`. Send JSON for creation and PATCH requests.
 
 | Method and path | Access and behavior |
@@ -183,6 +193,22 @@ Listings return `{ "items": [...], "total": 42, "page": 1, "limit": 20 }`. Use `
 Send `POST /api/public/incidents` with a JSON body such as `{"name":"Guest Reporter","email":"guest@example.test","title":"Printer offline","description":"Floor 2 printer stopped responding","category":"hardware"}`. The HTTP 201 response returns `{"reference":"INC-ABCDEF1234567890","trackingToken":"<opaque token>"}`. Save both values privately. The token is issued once and its digest is stored.
 
 Send those same two fields as JSON in `POST /api/public/incidents/track`. Keep the token out of URLs. A matching active guest incident returns `title`, `category`, `status`, `createdAt` and `updatedAt`. Unknown, mismatched or archived credentials return the same 404. Both public routes use `Cache-Control: no-store`. The per-IP limits over 15 minutes are 10 submissions and 30 tracking requests.
+
+### Dashboard API
+
+`GET /api/dashboard/summary` requires Bearer authentication and uses the same incident visibility as the incident list. All calculations exclude archived incidents. The response contains `total`, `status` counts for all five statuses, `critical`, and an Admin-only `unassigned` count. For example, an Admin with one open, unassigned Critical incident receives `total: 1`, `critical: 1`, `unassigned: 1`, and `status.Open: 1`.
+
+`distributions` contains `status` and `severity` count objects and a `category` array of `{ category, count }`. The `recent` array contains up to 10 entries, newest first, with reference, title, status, severity, category, and creation time. `trend` has 30 `{ date, count }` entries ordered by UTC date, including the current UTC day. Empty scopes return zero counts, empty recent and category arrays, and all status, severity, and trend buckets.
+
+### Admin user management API
+
+These routes require an active Admin and Bearer authentication.
+
+- `GET /api/admin/users` returns `{ items, total, page, limit }` sorted by display name and ID. Each item contains `id`, `name`, `email`, `role`, `active`, `createdAt`, and `updatedAt`. Optional filters are `search` (case-insensitive literal match on name or email), `role` (`Admin`, `Engineer`, or `Reporter`), and `active` (`true` or `false`). Pagination defaults to page 1 and limit 20, with maximums of 1,000 and 100.
+- `GET /api/admin/users/engineers` returns `{ items }` containing `id` and `name` for active Engineers, sorted by name and ID. Use these IDs with the incident assignment endpoint.
+- `PATCH /api/admin/users/:id` accepts a JSON object with `role`, `active` (boolean), or both, and returns the updated user with the same fields as the list. Invalid input returns `400`, an unknown account returns `404`, and an attempt to demote or deactivate your own Admin account returns `409`. Unauthenticated requests return `401` and requests from other roles return `403`.
+
+Role changes affect authorization on the next request. Deactivation invalidates existing access and refresh credentials and clears pending recovery state. A reactivated user must sign in again. Incidents retain existing assignments when an Engineer is deactivated or changes role. Assigned-Engineer permissions require an active Engineer account. An Admin can reassign the incident through `PATCH /api/incidents/:reference/assignment`.
 
 ### Automated Tests
 

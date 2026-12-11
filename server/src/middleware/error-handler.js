@@ -14,6 +14,8 @@ const errors = new Map([
   ['auth.session.invalid', { status: 401, code: 'INVALID_SESSION', message: 'Session is invalid.' }],
   ['auth.recovery.invalid', { status: 401, code: 'INVALID_RECOVERY', message: 'Recovery credentials are invalid.' }],
   ['auth.permission.denied', { status: 403, code: 'PERMISSION_DENIED', message: 'Permission denied.' }],
+  ['admin.user.not.found', { status: 404, code: 'NOT_FOUND', message: 'User not found.' }],
+  ['admin.user.self.protected', { status: 409, code: 'SELF_PROTECTED', message: 'You cannot demote or deactivate your own account.' }],
   ['auth.csrf.denied', { status: 403, code: 'CSRF_DENIED', message: 'Request failed CSRF validation.' }],
   ['auth.email.duplicate', { status: 409, code: 'EMAIL_ALREADY_REGISTERED', message: 'Email is already registered.' }],
   ['auth.media.unsupported', { status: 415, code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Request media type is not supported.' }],

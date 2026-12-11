@@ -206,7 +206,7 @@ test('auth middleware binds session ownership, uses current roles and denies by 
   assert.equal(await run(f.guard, request()), 'auth.session.invalid');
   const req = request(opened.accessToken);
   assert.equal(await run(f.guard, req), undefined);
-  assert.deepEqual(req.principal, { userId, role: 'Reporter', sessionId });
+  assert.deepEqual(req.principal, { userId, role: 'Reporter', sessionId, sessionGeneration: 0 });
   const adminOnly = authorize({ roles: ['Admin'] });
   assert.equal(await run(adminOnly, req), 'auth.permission.denied');
   assert.equal(await run(adminOnly, {}), 'auth.session.invalid');

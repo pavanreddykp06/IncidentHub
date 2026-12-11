@@ -14,13 +14,20 @@ export function requireIncidentDatabase(isDatabaseReady) {
   };
 }
 
-export function createIncidentRouter({ config, isDatabaseReady, authDependencies = {}, dependencies, jsonBody }) {
+export function createProtectedRouter({ config, isDatabaseReady, authDependencies = {},
+  requireDatabase = requireIncidentDatabase }) {
   const router = express.Router();
   const { users = userRepository, sessions = refreshSessionRepository, now } = authDependencies;
+  router.use(requireDatabase(isDatabaseReady));
+  router.use(authenticate({ accessTokens: createAccessTokens(config.auth, now), sessions, users, now }));
+  return router;
+}
+
+export function createIncidentRouter({ config, isDatabaseReady, authDependencies = {}, dependencies, jsonBody }) {
+  const router = createProtectedRouter({ config, isDatabaseReady, authDependencies });
+  const { users, now } = authDependencies;
   const service = createIncidentService({ users, now, ...dependencies });
   const admin = authorize({ roles: ['Admin'] });
-  router.use(requireIncidentDatabase(isDatabaseReady));
-  router.use(authenticate({ accessTokens: createAccessTokens(config.auth, now), sessions, users, now }));
   router.post('/', requireJson, jsonBody, async (req, res) => {
     res.status(201).json(await service.create(req.principal, req.body));
   });
@@ -28,16 +35,25 @@ export function createIncidentRouter({ config, isDatabaseReady, authDependencies
   router.get('/:reference', async (req, res) => {
     res.json(await service.detail(req.principal, req.params.reference, req.query));
   });
+  router.get('/:reference/activity', async (req, res) => {
+    res.json(await service.activity(req.principal, req.params.reference, req.query));
+  });
+  router.get('/:reference/comments', async (req, res) => {
+    res.json(await service.listComments(req.principal, req.params.reference, req.query));
+  });
+  router.post('/:reference/comments', requireJson, jsonBody, async (req, res) => {
+    res.status(201).json(await service.createComment(req.principal, req.params.reference, req.body));
+  });
   router.patch('/:reference', authorize({ roles: ['Admin', 'Reporter'] }), requireJson, jsonBody, async (req, res) => {
     res.json(await service.edit(req.principal, req.params.reference, req.body));
   });
   router.patch('/:reference/assignment', admin, requireJson, jsonBody, async (req, res) => {
-    res.json(await service.assign(req.params.reference, req.body));
+    res.json(await service.assign(req.principal, req.params.reference, req.body));
   });
   router.patch('/:reference/status', authorize({ roles: ['Admin', 'Engineer'] }), requireJson, jsonBody, async (req, res) => {
     res.json(await service.changeStatus(req.principal, req.params.reference, req.body));
   });
-  router.post('/:reference/archive', admin, async (req, res) => res.json(await service.archive(req.params.reference)));
-  router.post('/:reference/restore', admin, async (req, res) => res.json(await service.restore(req.params.reference)));
+  router.post('/:reference/archive', admin, async (req, res) => res.json(await service.archive(req.principal, req.params.reference)));
+  router.post('/:reference/restore', admin, async (req, res) => res.json(await service.restore(req.principal, req.params.reference)));
   return router;
 }
