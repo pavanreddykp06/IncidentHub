@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/db.js';
 import { parseAuthEnv, parseEnv } from './config/env.js';
+import { Incident } from './models/incident.js';
 import { RefreshSession } from './models/refresh-session.js';
 import { User } from './models/user.js';
 
@@ -33,13 +34,18 @@ export async function startServer(config, {
   disconnect = disconnectDatabase,
   readiness = isDatabaseReady,
   makeServer = createServer,
+  createIncidentIndexes = () => Incident.createIndexes(),
   authDependencies,
+  incidentDependencies,
 } = {}) {
   let server;
   try {
     await connect(config.mongoUri);
-    if (config.auth) await createAuthIndexes();
-    server = makeServer(createApp({ config, isDatabaseReady: readiness, authDependencies }));
+    if (config.auth) {
+      await createAuthIndexes();
+      await createIncidentIndexes();
+    }
+    server = makeServer(createApp({ config, isDatabaseReady: readiness, authDependencies, incidentDependencies }));
     await once(server.listen(config.port, config.host), 'listening');
   } catch (error) {
     try {
@@ -100,7 +106,7 @@ async function main() {
   } catch {
     process.off('SIGINT', shutdown);
     process.off('SIGTERM', shutdown);
-    console.error('Backend startup failed. Check MongoDB connectivity, auth indexes, and HTTP port availability.');
+    console.error('Backend startup failed. Check MongoDB connectivity, database indexes, and HTTP port availability.');
     process.exitCode = 1;
   }
 }

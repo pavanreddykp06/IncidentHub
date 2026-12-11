@@ -249,6 +249,7 @@ test('auth startup awaits explicit index creation for both models before opening
   });
   const starting = startServer(config, {
     connect: () => events.push('connected'), disconnect: () => events.push('disconnected'), readiness: () => true,
+    createIncidentIndexes: async () => {},
     makeServer: (app) => { events.push('HTTP server'); return createServer(app); },
   });
   await Promise.race([userIndexStarted.promise, starting]);

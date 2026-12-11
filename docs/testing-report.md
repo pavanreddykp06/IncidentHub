@@ -16,7 +16,7 @@ This document records actual automated and manual verification results for Incid
 
 | C03 — Password recovery | Completed |
 
-| C04 — Incident management | Pending |
+| C04 — Incident management | Completed |
 
 | C05 — Final integration and regression testing | Pending |
 
@@ -354,7 +354,58 @@ The table above records the live results.
 
 Production SMTP deployment and frontend recovery integration remain pending.
 
-## Pending Functional and Security Tests
+## C04 — Incident Management and Guest Tracking
+
+C04 completed on branch `feature/incident-management` under work item `6b1bcbe0d7eb80308e117bed`. CodeZero declined the planning-stage write, so the developer created the plan file manually. CodeZero completed all four implementation tasks in 10 minutes 56 seconds.
+
+The completed backend supports incident creation, role-scoped access, Engineer assignment, status transitions, Admin reopening, archival and restoration, search, filtering, sorting, pagination, public guest reporting and secure guest tracking.
+
+### Automated Verification
+
+CodeZero reported 54 of 54 tests passing. The developer independently ran `npm.cmd --prefix server test`. The suite preserved all 47 previous tests and added seven C04 tests.
+
+| Passed | Failed | Skipped | Cancelled | Todo | Duration |
+|---|---|---|---|---|---|
+| 54 | 0 | 0 | 0 | 0 | 0 | 13676.1151 ms |
+
+The independent `npm audit` reported zero vulnerabilities. `git diff --check` passed.
+
+### Live Verification
+
+Human review found that the initial script assumed local MongoDB. The corrected script targeted a dedicated disposable MongoDB Atlas database using a restricted temporary database user. The developer independently executed the corrected script.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Disposable database validation and backend startup | PASS |
+| 2 | Reporter registration and authentication | PASS |
+| 3 | Engineer registration, promotion and authentication | PASS |
+| 4 | Admin registration, promotion and authentication | PASS |
+| 5 | Authenticated incident creation and server defaults | PASS |
+| 6 | Reporter ownership restrictions | PASS |
+| 7 | Admin assignment to an active Engineer | PASS |
+| 8 | Engineer access and status progression to Resolved | PASS |
+| 9 | Admin reopening, archival and restoration | PASS |
+| 10 | Scoped listings, filters and matching totals | PASS |
+| 11 | Guest incident submission and credential issuance | PASS |
+| 12 | Valid guest tracking | PASS |
+| 13 | Incorrect tracking token rejection | PASS |
+| 14 | Raw MongoDB document confirmed digest-only tracking token storage | PASS |
+| 15 | Backend and database connection shutdown | PASS |
+
+**Live totals:** 15 PASS, 0 FAIL.
+
+### Evidence
+
+- [Formal planning](screenshots/codezero/32-incident-management-planning.png)
+- [CodeZero task completion](screenshots/codezero/33-incident-management-tasks-completed.png)
+- [Automated test results](screenshots/codezero/34-incident-management-test-results.png)
+- [Independent Atlas live verification](screenshots/codezero/35-incident-management-live-verification.png)
+
+### Remaining Limitations
+
+Frontend integration and production deployment verification remain pending. Comments, activity history, dashboard analytics and admin user management remain separate development tasks.
+
+## Functional and Security Test Status
 
 | Test | Expected result | Status |
 
@@ -370,9 +421,9 @@ Production SMTP deployment and frontend recovery integration remain pending.
 
 | Refresh reuse or logout | Revoked refresh rejected | Verified in C02 |
 
-| Reporter accesses admin API | HTTP 403 | Pending |
+| Reporter attempts incident assignment | HTTP 403 | Verified by C04 automated tests |
 
-| Reporter accesses another incident | Denied | Pending |
+| Reporter accesses another incident | Denied | Verified live in C04 |
 
 | Deactivated account | Access denied | Verified in C02 |
 
@@ -388,21 +439,21 @@ Production SMTP deployment and frontend recovery integration remain pending.
 
 | Frontend recovery integration | Complete recovery through the frontend | Pending |
 
-| Guest submits incident | Persisted and tracking delivered | Pending |
+| Guest submits incident | Persisted and tracking credentials issued | Verified live in C04 |
 
-| Guest guesses reference | No private data disclosed | Pending |
+| Guest tracks with a missing or incorrect token | No private data disclosed | Verified by C04 automated tests |
 
-| Invalid incident fields | Validation error | Pending |
+| Invalid incident fields | Validation error | Verified by C04 automated tests |
 
-| Assign inactive or non-engineer user | Rejected | Pending |
+| Assign inactive or non-engineer user | Rejected | Verified by C04 automated tests |
 
-| Engineer updates unassigned incident | Denied | Pending |
+| Engineer updates unassigned incident | Denied | Verified by C04 automated tests |
 
-| Invalid status transition | Rejected | Pending |
+| Invalid status transition | Rejected | Verified by C04 automated tests |
 
-| Resolve or reopen incident | Correct timestamps and status | Pending |
+| Resolve or reopen incident | Expected status | Verified live in C04 |
 
-| Search, filter and pagination | Correct scoped records | Pending |
+| Search, filter and pagination | Correct scoped records | Verified by C04 automated tests |
 
 | Dashboard | Counts match authorized database records | Pending |
 

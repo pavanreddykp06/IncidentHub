@@ -158,6 +158,32 @@ In an authenticated MongoDB administration interface, confirm the database name 
 
 In `refreshsessions`, match that same `userId` as an ObjectId and `revokedAt: null`, then set `revokedAt` to the current time for every matching session. Have the operator sign in again after revocation. Record the account ID, operator, time, update result, and session revocation without recording credentials or tokens.
 
+### Incident API
+
+Protected incident requests use `Authorization: Bearer <accessToken>`. Send JSON for creation and PATCH requests.
+
+| Method and path | Access and behavior |
+| --- | --- |
+| `POST /api/incidents` | Any signed-in role. The session supplies the reporter. New incidents start as Open with Low severity. |
+| `GET /api/incidents` and `GET /api/incidents/:reference` | Reporters see their own incidents. Engineers see incidents they reported or that are assigned to them. Admins see all active incidents. Unavailable or out-of-scope references return 404. |
+| `PATCH /api/incidents/:reference` | Admins can edit title, description, category and severity. Reporters can edit the description of their own Open incidents. |
+| `PATCH /api/incidents/:reference/assignment` | Admins assign or reassign an active Engineer using `{"engineerId":"<account ID>"}`. |
+| `PATCH /api/incidents/:reference/status` | Admins and the assigned Engineer can advance the workflow using a body such as `{"status":"Investigating"}`. |
+| `POST /api/incidents/:reference/archive` and `POST /api/incidents/:reference/restore` | Admins can archive or restore an incident without changing its status or assignment. Archived incidents are excluded from normal reads and updates. Admins can use `?archived=true` on list or detail requests to read archived records. |
+
+A creation request looks like `{"title":"Printer offline","description":"Floor 2 printer stopped responding","category":"hardware"}`.
+The response is HTTP 201 with the incident, including its generated `reference`, reporter and Engineer IDs, status, severity and timestamps. For example, `{"reference":"INC-ABCDEF1234567890","title":"Printer offline","description":"Floor 2 printer stopped responding","category":"hardware","status":"Open","severity":"Low","reporterId":"123456789012345678901234","engineerId":null,"createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","archivedAt":null}`.
+
+The workflow goes from Open → Investigating → In Progress → Resolved → Closed. Only Admins can reopen Resolved or Closed incidents. An invalid transition or a change superseded by a concurrent write returns 409. Severity values are Low, Medium, High and Critical.
+
+Listings return `{ "items": [...], "total": 42, "page": 1, "limit": 20 }`. Use `page` (default 1, max 1000), `limit` (default 20, max 100), `search` (up to 80 characters, matched literally against title and reference), `status`, `severity`, and `category`. Admins can filter by `engineerId` or `unassigned=true`. Sort by `createdAt` or `updatedAt` using `direction=asc` or `direction=desc`. The default is newest creation first, with incident ID breaking ties.
+
+### Public Guest Reporting
+
+Send `POST /api/public/incidents` with a JSON body such as `{"name":"Guest Reporter","email":"guest@example.test","title":"Printer offline","description":"Floor 2 printer stopped responding","category":"hardware"}`. The HTTP 201 response returns `{"reference":"INC-ABCDEF1234567890","trackingToken":"<opaque token>"}`. Save both values privately. The token is issued once and its digest is stored.
+
+Send those same two fields as JSON in `POST /api/public/incidents/track`. Keep the token out of URLs. A matching active guest incident returns `title`, `category`, `status`, `createdAt` and `updatedAt`. Unknown, mismatched or archived credentials return the same 404. Both public routes use `Cache-Control: no-store`. The per-IP limits over 15 minutes are 10 submissions and 30 tracking requests.
+
 ### Automated Tests
 
 Run the offline backend tests from the repository root:
