@@ -4,9 +4,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/db.js';
-import { parseEnv } from './config/env.js';
+import { parseAuthEnv, parseEnv } from './config/env.js';
+import { RefreshSession } from './models/refresh-session.js';
+import { User } from './models/user.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
+
+async function createAuthIndexes() {
+  // Explicit index creation also runs when Mongoose auto-indexing is disabled.
+  await User.createIndexes();
+  await RefreshSession.createIndexes();
+}
 
 async function closeHttpServer(server) {
   const timer = setTimeout(() => server.closeAllConnections(), 10_000);
@@ -25,12 +33,14 @@ export async function startServer(config, {
   disconnect = disconnectDatabase,
   readiness = isDatabaseReady,
   makeServer = createServer,
+  authDependencies,
 } = {}) {
   let server;
   try {
     await connect(config.mongoUri);
-    server = makeServer(createApp({ config, isDatabaseReady: readiness }));
-    await once(server.listen(config.port), 'listening');
+    if (config.auth) await createAuthIndexes();
+    server = makeServer(createApp({ config, isDatabaseReady: readiness, authDependencies }));
+    await once(server.listen(config.port, config.host), 'listening');
   } catch (error) {
     try {
       await disconnect();
@@ -61,6 +71,7 @@ async function main() {
   let config;
   try {
     config = parseEnv();
+    config.auth = parseAuthEnv(process.env, config);
   } catch (error) {
     console.error(`Backend configuration is invalid. ${error.message}`);
     process.exitCode = 1;
@@ -89,7 +100,7 @@ async function main() {
   } catch {
     process.off('SIGINT', shutdown);
     process.off('SIGTERM', shutdown);
-    console.error('Backend startup failed. Check MongoDB connectivity and HTTP port availability.');
+    console.error('Backend startup failed. Check MongoDB connectivity, auth indexes, and HTTP port availability.');
     process.exitCode = 1;
   }
 }

@@ -12,7 +12,7 @@ This document records actual automated and manual verification results for Incid
 
 | C01 — Backend foundation | Verified |
 
-| C02 — Authentication and authorization | Pending |
+| C02 — Authentication and authorization | Verified |
 
 | C03 — Password recovery | Pending |
 
@@ -230,27 +230,108 @@ This confirms that the HTTP server was no longer accepting requests. Live MongoD
 
 - Comprehensive application security testing remains pending.
 
+## C02 - Authentication and Authorization
+
+- Verification date: 11 December 2026
+- Branch: `feature/authentication-rbac`
+- Testing tools: Node.js test runner, PowerShell, Postman, MongoDB Atlas and Chrome Developer Tools.
+- Database: Disposable MongoDB verification database with scoped credentials.
+
+### Automated Test Results
+
+Command:
+
+```powershell
+npm.cmd --prefix server test
+```
+
+| Metric | Actual result |
+|---|---|
+| Total tests | 38 |
+| Passed | 38 |
+| Failed | 0 |
+| Cancelled | 0 |
+| Skipped | 0 |
+| Todo | 0 |
+| Duration | 4957.7069 ms |
+
+The suite includes the 13 existing C01 regression tests and 25 additional authentication tests.
+
+Coverage includes environment validation, strict registration inputs, password hashing, JWT verification, refresh rotation, replay detection, session revocation, authorization middleware, request security, rate limiting and database index startup ordering.
+
+Dependency audit: zero reported vulnerabilities.
+
+Git whitespace validation: passed.
+
+### Live Verification Results
+
+| Verification | Actual result |
+|---|---|
+| MongoDB connection and index creation | Successful |
+| Live authentication lifecycle | 14/14 passed |
+| Concurrent registration and refresh | 7 passed, 1 conditional skip |
+| Database indexes | 6/6 verified |
+| Database security, initial run | 15 passed, 3 failed |
+| Corrected account deactivation retest | 3/3 passed |
+| Browser session lifecycle | 6/6 passed |
+| HttpOnly refresh cookie storage | Confirmed |
+| Browser cookie removal after logout | Confirmed |
+
+The conditional concurrency check was skipped because neither concurrent refresh request returned a successful response. Session revocation was independently confirmed.
+
+The database security checks verified password hashing, digest-only refresh storage, rotation history, absolute expiration, current database roles, expired session rejection and concurrent replay revocation.
+
+The initial deactivation failures were caused by an external verification script updating isActive instead of the actual active field. Corrected testing confirmed HTTP 401 for profile access, refresh and login after account deactivation.
+
+All 18 intended database security checks passed across the original and corrected runs.
+
+### C02 Defect and Retest Summary
+
+| Issue | Resolution | Retest result |
+|---|---|---|
+| PowerShell npm execution restriction | Used npm.cmd | Automated tests passed |
+| Deprecated Mongoose validation API | Replaced synchronous validation with asynchronous validation | Tests passed without warnings |
+| Disposable database name too long | Corrected database prefix and README instructions | Database startup succeeded |
+| Empty temporary database password | Rebuilt URI with securely entered password | Connection and ping succeeded |
+| Incorrect deactivation field in external verifier | Used active instead of isActive | 3/3 corrected checks passed |
+
+### Evidence
+
+- [Automated tests](screenshots/codezero/14-authentication-final-tests.png)
+- [Account deactivation retest](screenshots/codezero/25-authentication-account-deactivation.png)
+- [Browser logout verification](screenshots/codezero/27-authentication-browser-logout.png)
+
+### Remaining Limitations
+
+- Offline tests use injected repositories and simulated persistence where appropriate.
+- Production HTTPS and cross-site cookie delivery remain unverified.
+- Additional browser unauthorized-origin testing was deferred.
+- React authentication integration and incident-specific permissions remain pending.
+- No comprehensive security audit or measured code coverage percentage is claimed.
+
+Implementation commit: `c60a250`.
+
 ## Pending Functional and Security Tests
 
 | Test | Expected result | Status |
 
 |---|---|---|
 
-| Register and duplicate email | Success then conflict | Pending |
+| Register and duplicate email | Success then conflict | Verified in C02 |
 
-| Register with admin role | Rejected or forced Reporter | Pending |
+| Register with admin role | Rejected or forced Reporter | Verified in C02 |
 
-| Login wrong password | HTTP 401 | Pending |
+| Login wrong password | HTTP 401 | Verified in C02 |
 
-| Missing or expired JWT | HTTP 401 or valid refresh | Pending |
+| Missing or expired JWT | HTTP 401 or valid refresh | Verified in C02 |
 
-| Refresh reuse or logout | Revoked refresh rejected | Pending |
+| Refresh reuse or logout | Revoked refresh rejected | Verified in C02 |
 
 | Reporter accesses admin API | HTTP 403 | Pending |
 
 | Reporter accesses another incident | Denied | Pending |
 
-| Deactivated account | Access denied | Pending |
+| Deactivated account | Access denied | Verified in C02 |
 
 | Email OTP delivery | Real email received | Pending |
 

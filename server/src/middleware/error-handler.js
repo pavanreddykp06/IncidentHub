@@ -3,6 +3,15 @@ const errors = new Map([
   ['cors.origin.denied', { status: 403, code: 'ORIGIN_DENIED', message: 'Request origin is not allowed.' }],
   ['route.not.found', { status: 404, code: 'NOT_FOUND', message: 'Route not found.' }],
   ['entity.too.large', { status: 413, code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' }],
+  ['auth.input.invalid', { status: 400, code: 'INVALID_INPUT', message: 'Request body is invalid.' }],
+  ['auth.credentials.invalid', { status: 401, code: 'INVALID_CREDENTIALS', message: 'Credentials are invalid.' }],
+  ['auth.session.invalid', { status: 401, code: 'INVALID_SESSION', message: 'Session is invalid.' }],
+  ['auth.permission.denied', { status: 403, code: 'PERMISSION_DENIED', message: 'Permission denied.' }],
+  ['auth.csrf.denied', { status: 403, code: 'CSRF_DENIED', message: 'Request failed CSRF validation.' }],
+  ['auth.email.duplicate', { status: 409, code: 'EMAIL_ALREADY_REGISTERED', message: 'Email is already registered.' }],
+  ['auth.media.unsupported', { status: 415, code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Request media type is not supported.' }],
+  ['auth.rate.exceeded', { status: 429, code: 'RATE_LIMIT_EXCEEDED', message: 'Too many requests.' }],
+  ['auth.unavailable', { status: 503, code: 'AUTH_UNAVAILABLE', message: 'Authentication is temporarily unavailable.' }],
 ]);
 
 const unexpectedError = {
