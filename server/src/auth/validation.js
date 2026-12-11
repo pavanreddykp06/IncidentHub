@@ -2,11 +2,15 @@ import { z } from 'zod';
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const password = z.string().min(1).refine((value) => Buffer.byteLength(value, 'utf8') <= 72);
+const newPassword = password.refine((value) => [...value].length >= 15);
 
 export const registrationSchema = z.strictObject({
   name: z.string().trim().min(1).max(100),
   email,
-  password: password.refine((value) => [...value].length >= 15),
+  password: newPassword,
 });
 
 export const loginSchema = z.strictObject({ email, password });
+export const forgotPasswordSchema = z.strictObject({ email });
+export const verifyOtpSchema = z.strictObject({ email, otp: z.string().length(6).regex(/^\d{6}$/) });
+export const resetPasswordSchema = z.strictObject({ resetToken: z.string(), password: newPassword });

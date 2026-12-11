@@ -94,6 +94,7 @@ export function parseAuthEnv(env = process.env, config = parseEnv(env)) {
     throw new Error('CORS_ORIGINS must use HTTPS in production.');
   }
 
+  const recovery = parseRecoveryEnv(env, secret);
   return {
     accessSecret: secret,
     accessIssuer: parseJwtIdentifier(env.JWT_ACCESS_ISSUER, 'JWT_ACCESS_ISSUER'),
@@ -102,5 +103,26 @@ export function parseAuthEnv(env = process.env, config = parseEnv(env)) {
     refreshTtlSeconds,
     cookieSameSite,
     cookieSecure,
+    ...(recovery && { recovery }),
   };
+}
+
+function parseRecoveryEnv(env, accessSecret) {
+  const { SMTP_HOST: host, SMTP_PORT: port, SMTP_SECURE: secure, SMTP_USER: user,
+    SMTP_PASS: pass, SMTP_FROM: from, PASSWORD_RECOVERY_SECRET: rawSecret } = env;
+  const fields = [host, port, secure, user, pass, from, rawSecret];
+  if (fields.every((value) => value === undefined)) return undefined;
+  if (fields.some((value) => typeof value !== 'string' || !value.trim())) {
+    throw new Error('Password recovery requires all SMTP settings and PASSWORD_RECOVERY_SECRET.');
+  }
+  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) ||
+      !/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535 ||
+      !['true', 'false'].includes(secure) || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(from)) {
+    throw new Error('Password recovery requires a valid SMTP host, port, TLS setting and sender address.');
+  }
+  const secret = Buffer.from(rawSecret, 'base64url');
+  if (secret.length < 32 || secret.toString('base64url') !== rawSecret || secret.equals(accessSecret)) {
+    throw new Error('PASSWORD_RECOVERY_SECRET must be an independent canonical base64url key of at least 32 bytes.');
+  }
+  return { host, port: Number(port), secure: secure === 'true', user, pass, from, secret };
 }

@@ -62,6 +62,9 @@ export function createAuthLimits({ perIp = 60, perLogin = 10, windowMs = 15 * 60
   });
   return {
     perIp: rateLimit({ ...options, identifier: 'auth-ip', limit: perIp }),
+    forgotPassword: rateLimit({ ...options, identifier: 'auth-forgot-password', limit: 10 }),
+    verifyOtp: rateLimit({ ...options, identifier: 'auth-verify-otp', limit: 30 }),
+    resetPassword: rateLimit({ ...options, identifier: 'auth-reset-password', limit: 10 }),
     login(req, res, next) {
       const result = loginSchema.safeParse(req.body);
       if (!result.success) return next(Object.assign(new Error(), { type: 'auth.input.invalid' }));

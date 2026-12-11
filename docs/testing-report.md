@@ -14,7 +14,7 @@ This document records actual automated and manual verification results for Incid
 
 | C02 — Authentication and authorization | Verified |
 
-| C03 — Password recovery | Pending |
+| C03 — Password recovery | Completed |
 
 | C04 — Incident management | Pending |
 
@@ -311,6 +311,49 @@ All 18 intended database security checks passed across the original and correcte
 
 Implementation commit: `c60a250`.
 
+## C03 — Email OTP and Password Recovery
+
+All three approved tasks for CodeZero work item `6b1bbf63a25f3964b6496204` were completed on `feature/password-recovery`.
+
+### Automated Test Results
+
+CodeZero reported 47 tests passing. The developer's independent run produced the following results.
+
+| Passed | Failed | Skipped | Cancelled | Duration |
+|---|---|---|---|---|
+| 47 | 0 | 0 | 0 | 6208.2462 ms |
+
+`npm audit` reported zero vulnerabilities. `git diff --check` passed.
+
+### Live Verification Results
+
+The developer verified real Gmail SMTP delivery and recovery against an isolated disposable MongoDB database. All ten live checks passed.
+
+| Check | Result |
+|---|---|
+| Registration | Passed |
+| Login with the original password | Passed |
+| Recovery request | Passed |
+| Verification of the OTP received by email | Passed |
+| Password reset | Passed |
+| Previous access token rejected | Passed |
+| Previous refresh token rejected | Passed |
+| Old password rejected | Passed |
+| Login with the new password | Passed |
+| Reset-token replay rejected | Passed |
+
+The initial launcher failed because its hardcoded Dotenv module path was incorrect. The developer used Node package resolution to correct the launcher, started the isolated backend successfully, and removed the temporary database and user after verification.
+
+### Evidence
+
+- [Independent automated test results](screenshots/codezero/31-password-recovery-test-results.png)
+
+The table above records the live results.
+
+### Remaining Limitations
+
+Production SMTP deployment and frontend recovery integration remain pending.
+
 ## Pending Functional and Security Tests
 
 | Test | Expected result | Status |
@@ -333,11 +376,17 @@ Implementation commit: `c60a250`.
 
 | Deactivated account | Access denied | Verified in C02 |
 
-| Email OTP delivery | Real email received | Pending |
+| Email OTP delivery | Real email received | Verified live in C03 |
 
-| Wrong, expired or reused OTP | Rejected | Pending |
+| Wrong, expired or reused OTP | Rejected | Verified by C03 automated tests |
 
-| Reset password | New password works; old sessions invalidated | Pending |
+| Reset password | New password works and old sessions are invalidated | Verified live in C03 |
+
+| Reset-token replay | Rejected | Verified live in C03 |
+
+| Production SMTP deployment | Recovery email delivered through production SMTP | Pending |
+
+| Frontend recovery integration | Complete recovery through the frontend | Pending |
 
 | Guest submits incident | Persisted and tracking delivered | Pending |
 

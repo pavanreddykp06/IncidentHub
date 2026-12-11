@@ -65,3 +65,35 @@ test('requires production Secure cookies for SameSite=None and HTTPS production 
   assert.equal(config.cookieSecure, true);
   assert.equal(config.cookieSameSite, 'none');
 });
+
+test('recovery requires the complete SMTP group and a separate canonical key', () => {
+  const key = randomBytes(32);
+  const settings = {
+    SMTP_HOST: 'smtp.example.test',
+    SMTP_PORT: '587',
+    SMTP_SECURE: 'false',
+    SMTP_USER: 'test-user',
+    SMTP_PASS: 'test-password',
+    SMTP_FROM: 'recovery@example.test',
+    PASSWORD_RECOVERY_SECRET: key.toString('base64url'),
+  };
+  assert.equal(parseAuthEnv(env).recovery, undefined);
+  for (const name of Object.keys(settings)) {
+    assert.throws(() => parseAuthEnv({ ...env, ...settings, [name]: undefined }), /requires all SMTP settings/);
+    assert.throws(() => parseAuthEnv({ ...env, ...settings, [name]: ' ' }), /requires all SMTP settings/);
+  }
+  for (const overrides of [
+    { SMTP_HOST: 'https://smtp.example.test' }, { SMTP_PORT: '0' }, { SMTP_PORT: '65536' }, { SMTP_PORT: '58.7' },
+    { SMTP_SECURE: 'yes' }, { SMTP_FROM: 'bad-address' }, { SMTP_FROM: 'a@example.test,b@example.test' },
+  ]) {
+    assert.throws(() => parseAuthEnv({ ...env, ...settings, ...overrides }), /valid SMTP/);
+  }
+  for (const value of [env.JWT_ACCESS_SECRET, `${settings.PASSWORD_RECOVERY_SECRET}=`, key.subarray(0, 31).toString('base64url')]) {
+    assert.throws(() => parseAuthEnv({ ...env, ...settings, PASSWORD_RECOVERY_SECRET: value }), /independent canonical/);
+  }
+  assert.deepEqual(parseAuthEnv({ ...env, ...settings }).recovery, {
+    host: settings.SMTP_HOST, port: 587, secure: false, user: settings.SMTP_USER, pass: settings.SMTP_PASS,
+    from: settings.SMTP_FROM, secret: key,
+  });
+  assert.equal(parseAuthEnv({ ...env, ...settings, SMTP_SECURE: 'true', SMTP_PORT: '465' }).recovery.secure, true);
+});

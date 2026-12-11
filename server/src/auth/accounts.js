@@ -16,7 +16,18 @@ export function publicProfile(user) {
 }
 
 export function createAccounts(users) {
+  async function verifySignIn(body) {
+    const { email, password } = validate(loginSchema, body);
+    const user = await users.findForSignIn(email);
+    const matches = await comparePassword(password, user?.passwordHash);
+    if (!user?.active || !user.passwordHash || !matches) {
+      throw accountError('auth.credentials.invalid');
+    }
+    return { profile: publicProfile(user), sessionGeneration: user.sessionGeneration ?? 0 };
+  }
+
   return {
+    verifySignIn,
     async register(body) {
       const { name, email, password } = validate(registrationSchema, body);
       const passwordHash = await hashPassword(password);
@@ -32,13 +43,7 @@ export function createAccounts(users) {
     },
 
     async signIn(body) {
-      const { email, password } = validate(loginSchema, body);
-      const user = await users.findForSignIn(email);
-      const matches = await comparePassword(password, user?.passwordHash);
-      if (!user?.active || !user.passwordHash || !matches) {
-        throw accountError('auth.credentials.invalid');
-      }
-      return publicProfile(user);
+      return (await verifySignIn(body)).profile;
     },
   };
 }

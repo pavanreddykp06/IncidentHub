@@ -5,6 +5,7 @@ const lastHistoryEntry = `consumedDigests.${maxSessionRotations - 1}`;
 
 const refreshSessionSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, required: true, ref: 'User' },
+  sessionGeneration: { type: Number, default: 0 },
   currentDigest: { type: String, required: true },
   consumedDigests: { type: [String], default: [] },
   expiresAt: { type: Date, required: true },
@@ -25,10 +26,10 @@ export const refreshSessionRepository = {
   create: (fields) => RefreshSession.create(fields),
 
   findCurrent: (digest, now) => RefreshSession.findOne({ currentDigest: digest, ...liveAt(now) })
-    .select('userId').lean().exec(),
+    .select('userId sessionGeneration').lean().exec(),
 
   findLive: (sessionId, userId, now) => RefreshSession.findOne({ _id: sessionId, userId, ...liveAt(now) })
-    .select('expiresAt').lean().exec(),
+    .select('expiresAt sessionGeneration').lean().exec(),
 
   rotate: (sessionId, digest, nextDigest, now) => RefreshSession.findOneAndUpdate({
     _id: sessionId,

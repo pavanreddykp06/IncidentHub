@@ -48,6 +48,18 @@ export function createAuthRouter({ config, isDatabaseReady, dependencies, jsonBo
     res.clearCookie(refreshCookieName, cookieOptions);
     res.status(204).end();
   });
+  router.post('/forgot-password', limits.forgotPassword, requireJson, jsonBody, (req, res) => {
+    auth.recovery.forgotPassword(req.body);
+    res.status(202).json({ message: 'If the account is eligible, a recovery code will be sent.' });
+  });
+  router.post('/verify-otp', limits.verifyOtp, requireJson, jsonBody, async (req, res) => {
+    res.json(await auth.recovery.verifyOtp(req.body));
+  });
+  router.post('/reset-password', limits.resetPassword, requireJson, jsonBody, async (req, res) => {
+    await auth.recovery.resetPassword(req.body);
+    res.clearCookie(refreshCookieName, cookieOptions);
+    res.status(204).end();
+  });
   router.get('/me', auth.authenticate, async (req, res) => {
     res.json({ profile: await auth.profile(req.principal.userId) });
   });

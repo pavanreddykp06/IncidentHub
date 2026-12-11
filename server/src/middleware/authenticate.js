@@ -3,9 +3,10 @@ export function authenticate({ accessTokens, sessions, users, now = () => new Da
     const authorization = req.get('Authorization') ?? '';
     const bearer = /^Bearer +([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(authorization);
     const claims = bearer && await accessTokens.verify(bearer[1]);
-    if (claims && await sessions.findLive(claims.sessionId, claims.userId, now())) {
-      const user = await users.findActiveById(claims.userId);
-      if (user) {
+    const session = claims && await sessions.findLive(claims.sessionId, claims.userId, now());
+    if (session) {
+      const user = await users.findActiveById(claims.userId, { includeGeneration: true });
+      if (user && (user.sessionGeneration ?? 0) === (session.sessionGeneration ?? 0)) {
         req.principal = Object.freeze({ userId: String(user._id), role: user.role, sessionId: claims.sessionId });
         return next();
       }

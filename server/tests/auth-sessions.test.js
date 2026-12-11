@@ -27,7 +27,7 @@ function fixture() {
       return session;
     },
     async findCurrent(digest, date) {
-      return live(date) && session.currentDigest === digest ? { _id: session._id, userId: session.userId } : null;
+      return live(date) && session.currentDigest === digest ? session : null;
     },
     async findLive(id, subject, date) {
       return live(date) && id === sessionId && subject === session.userId ? session : null;
@@ -233,4 +233,20 @@ test('refresh rechecks the account and session after rotation', async () => {
     assert.equal(await f.sessions.refresh(opened.refreshToken), null);
     assert.ok(f.session.revokedAt);
   }
+});
+
+test('legacy sessions work at generation zero and cannot survive a generation change', async () => {
+  const f = fixture();
+  const opened = await f.sessions.open(userId);
+  delete f.session.sessionGeneration;
+  assert.equal(await run(f.guard, request(opened.accessToken)), undefined);
+  const rotated = await f.sessions.refresh(opened.refreshToken);
+  assert.ok(rotated);
+  f.user.sessionGeneration = 1;
+  assert.equal(await run(f.guard, request(rotated.accessToken)), 'auth.session.invalid');
+  assert.equal(await f.sessions.refresh(rotated.refreshToken), null);
+  const next = await f.sessions.open(userId, 1);
+  assert.equal(f.session.sessionGeneration, 1);
+  assert.equal(await run(f.guard, request(next.accessToken)), undefined);
+  assert.ok(await f.sessions.refresh(next.refreshToken));
 });
