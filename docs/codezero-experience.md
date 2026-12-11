@@ -15,7 +15,7 @@
 | --- | ----------------------------------------------- | -------- |
 | C01 | Backend architecture and database integration   | Verified |
 | C02 | JWT authentication and role-based authorization | Verified |
-| C03 | Email OTP and password recovery                 | Planned  |
+| C03 | Email OTP and password recovery                 | Completed |
 | C04 | Incident management and guest reporting         | Planned  |
 | C05 | Testing, debugging and refactoring              | Planned  |
 
@@ -339,11 +339,36 @@ Implementation commit: `c60a250`.
 
 ## C03 — Email OTP and Password Recovery
 
-Status: Planned
+### Activity Details
 
-Implement secure OTP generation and storage, expiry, attempt limits, resend cooldown and single-use password reset authorization.
+- Branch `feature/password-recovery`, work item `6b1bbf63a25f3964b6496204`.
+- All three approved tasks were completed, covering recovery configuration and persistence, endpoint and authentication integration, and tests and documentation.
 
-Independent verification will include email delivery, invalid and expired OTPs, OTP reuse, password reset and session revocation.
+### Implementation
+
+CodeZero implemented email OTP recovery with digest-only credential storage, expiry, attempt limits and a resend cooldown. The recovery endpoints enforce per-IP rate limits, issue single-use reset authorization and invalidate prior access and refresh credentials through session generation checks.
+
+### Challenges and Human Intervention
+
+- The developer created the plan file manually because CodeZero lacked permission to create it during formal planning.
+- After the CodeZero command runner failed to launch the dependency installation, the developer installed Nodemailer 10.6.6 using `npm.cmd --prefix server install nodemailer`.
+- The initial manual verification launcher failed because it used an incorrect hardcoded Dotenv module path. The developer switched it to Node package resolution and successfully started the isolated backend.
+
+### Independent Verification
+
+CodeZero reported 47 automated tests passing. The developer independently confirmed 47 passed with zero failures, skips or cancellations. The dependency audit reported zero vulnerabilities, and `git diff --check` passed.
+
+The developer verified real Gmail SMTP delivery and passed all ten live checks against an isolated disposable MongoDB database, then removed the database and its temporary user. The detailed live results are recorded in the [testing report](testing-report.md#c03--email-otp-and-password-recovery).
+
+### Evidence
+
+- [Formal planning](screenshots/codezero/29-password-recovery-planning.png)
+- [CodeZero task completion](screenshots/codezero/30-password-recovery-tasks-completed.png)
+- [Automated test results](screenshots/codezero/31-password-recovery-test-results.png)
+
+### Remaining Limitations
+
+Production SMTP deployment and frontend recovery integration remain pending.
 
 ## C04 — Incident Management and Guest Reporting
 
