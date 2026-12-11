@@ -8,6 +8,7 @@ export const incidentFields = {
 };
 
 export const createIncidentSchema = z.strictObject(incidentFields);
+export const createCommentSchema = z.strictObject({ content: z.string().trim().min(1).max(2000) });
 export const referenceSchema = z.string().regex(/^INC-[A-F0-9]{16}$/);
 const objectId = z.string().regex(/^[a-fA-F0-9]{24}$/).toLowerCase();
 const severity = z.enum(severities);
@@ -22,10 +23,14 @@ export const reporterEditSchema = z.strictObject({ description: incidentFields.d
 export const assignmentSchema = z.strictObject({ engineerId: objectId });
 export const statusSchema = z.strictObject({ status });
 export const detailQuerySchema = z.strictObject({ archived: archiveFlag });
-export const listingSchema = z.strictObject({
-  archived: archiveFlag,
+export const paginationFields = {
   page: positiveInteger(1000, 1),
   limit: positiveInteger(100, 20),
+};
+export const incidentHistoryQuerySchema = detailQuerySchema.extend(paginationFields);
+export const listingSchema = z.strictObject({
+  archived: archiveFlag,
+  ...paginationFields,
   search: z.string().trim().min(1).max(80).optional(),
   status: status.optional(),
   severity: severity.optional(),

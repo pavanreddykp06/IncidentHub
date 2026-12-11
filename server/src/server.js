@@ -6,6 +6,8 @@ import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/db.js';
 import { parseAuthEnv, parseEnv } from './config/env.js';
 import { Incident } from './models/incident.js';
+import { IncidentActivity } from './models/incident-activity.js';
+import { IncidentComment } from './models/incident-comment.js';
 import { RefreshSession } from './models/refresh-session.js';
 import { User } from './models/user.js';
 
@@ -34,7 +36,11 @@ export async function startServer(config, {
   disconnect = disconnectDatabase,
   readiness = isDatabaseReady,
   makeServer = createServer,
-  createIncidentIndexes = () => Incident.createIndexes(),
+  createIncidentIndexes = async () => {
+    await Incident.createIndexes();
+    await IncidentActivity.createIndexes();
+    await IncidentComment.createIndexes();
+  },
   authDependencies,
   incidentDependencies,
 } = {}) {

@@ -23,7 +23,7 @@ export function createGuestIncidentService({ incidents = incidentRepository, gen
       const trackingToken = newOpaqueToken();
       const incident = await createWithReference(incidents, {
         ...fields, guestContact: { name, email }, trackingDigest: opaqueTokenDigest(trackingToken),
-      }, generateReference);
+      }, generateReference, { actorType: 'guest' });
       return { reference: incident.reference, trackingToken };
     },
     async track(body) {

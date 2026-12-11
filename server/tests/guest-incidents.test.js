@@ -62,6 +62,7 @@ test('guest submission discloses the token once and tracking requires the matchi
   const tracked = await post('/track', first, 200);
   assert.deepEqual(tracked, { title: report.title, category: 'hardware', status: 'Open',
     createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString() });
+  await post(`/${first.reference}/comments`, { content: 'Guest comment' }, 404);
   await post('/track', { reference: first.reference }, 400);
   await post('/track?' + new URLSearchParams(first), {}, 400);
   const wrong = await post('/track', { ...first, trackingToken: randomBytes(32).toString('base64url') }, 404);

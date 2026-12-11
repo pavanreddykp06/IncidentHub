@@ -7,7 +7,8 @@ export function authenticate({ accessTokens, sessions, users, now = () => new Da
     if (session) {
       const user = await users.findActiveById(claims.userId, { includeGeneration: true });
       if (user && (user.sessionGeneration ?? 0) === (session.sessionGeneration ?? 0)) {
-        req.principal = Object.freeze({ userId: String(user._id), role: user.role, sessionId: claims.sessionId });
+        req.principal = Object.freeze({ userId: String(user._id), role: user.role, sessionId: claims.sessionId,
+          sessionGeneration: user.sessionGeneration ?? 0 });
         return next();
       }
     }

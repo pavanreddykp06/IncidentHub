@@ -1,11 +1,11 @@
 # IncidentHub — Master project plan
-Version 1.0 | Status: planning; no implementation verified
+Version 1.1 | Status: backend APIs implemented and verified with offline tests. C05 remains open for full application integration testing and refinement.
 
 ## Assessment
 Build a functional MERN application, test major workflows, publish a public GitHub repository with setup/run instructions, screenshots or demo, architecture, limitations and 3–5 genuine Code0 activities. Deadline: 72 hours after email receipt (estimated Dec 13, 2026, 10:51 AM IST; confirm original timestamp).
 
 ## Feature register
-All items are pending. P0 = submission priority; P1 = implement after P0 passes; P2 = stretch.
+This register describes the full application scope. P0 is submission priority, P1 follows P0, and P2 is stretch scope. The backend delivery status below records the implemented API subset.
 
 | ID | Priority | Scope and acceptance criteria |
 |---|---|---|
@@ -31,7 +31,13 @@ All items are pending. P0 = submission priority; P1 = implement after P0 passes;
 | F20 | P2 | SMS OTP, email verification, real-time updates, attachments |
 
 ## Permissions
-Guest: submit and track own incident using secret token only. Reporter: create, view own, edit own open incident description, comment on own. Engineer: view all, update assigned incidents, comment, view analytics. Admin: all incident operations and user management. All registered users manage own profile. Enforce permissions on server, including list and analytics queries. Guest impact is not official severity.
+Guests submit incidents and use a secret token to read limited tracking fields. Reporters can create incidents and read, comment on, and view activity for incidents they reported. They can edit their own open incident descriptions. Engineers can create incidents, read and comment on incidents they reported or are assigned to, and advance the status of assigned incidents. Dashboard analytics uses the same active-incident scope as the incident list for every role. Admins can view all active incidents, read archived details, comments, and activity, assign or reassign active Engineers, edit incident metadata and severity, change status or reopen, archive or restore incidents, and manage user roles and activation.
+
+## Backend delivery status
+
+The Express API provides authentication, token refresh and logout, account recovery and profile reads, protected incident creation and management, guest incident submission and tracking, comments, activity history, dashboard analytics, and Admin user management. Incident deletion is implemented as archival and restoration. Authentication uses the account's current role and session generation. Existing incident assignments remain in place when an Engineer becomes ineligible, and an Admin can reassign them.
+
+C05 covers full application integration testing and refinement, including frontend workflows and transaction verification in a disposable MongoDB replica set or sharded deployment.
 
 ## Architecture
 React/Vite, Tailwind, React Router, Axios; optionally shadcn/ui, TanStack Query, React Hook Form, Recharts. Express/Node, Mongoose/MongoDB Atlas, Zod, bcrypt, JWT, Nodemailer, crypto, Helmet, rate limiting. Vitest/Supertest and Postman. Prefer minimal dependencies if time is tight.
