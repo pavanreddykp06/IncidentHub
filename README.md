@@ -126,6 +126,30 @@ Expect `400` for invalid input, `401` for invalid credentials or sessions, `403`
 - Each successful refresh consumes the old cookie and issues a replacement without extending the session. Two concurrent requests using the same cookie can perform at most one rotation. The other request detects replay and revokes the whole session, so credentials issued by the winning request also become unusable. A session can rotate 512 times. Its next refresh requires sign-in.
 - The future frontend should share one in-flight refresh across requests that use the same session and coordinate refresh across tabs that share the cookie. Resume waiting requests after the refresh completes. Require sign-in after revocation or an uncertain refresh response, such as a network failure after the server may have changed the cookie.
 
+### Email OTP and Password Recovery
+
+Password recovery is disabled when the entire SMTP and recovery configuration group is omitted. To enable it, set all seven values from [server/.env.example](server/.env.example). Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` for your SMTP provider and set `SMTP_FROM` to an authorized sender address. Use `SMTP_SECURE=true` for implicit TLS (typically port 465) or `SMTP_SECURE=false` for required STARTTLS (typically port 587). The server verifies the SMTP certificate in both modes.
+
+Set `PASSWORD_RECOVERY_SECRET` to a separate random key of at least 32 bytes, using unpadded base64url encoding. Use the same recovery key across backend instances. Store the key and SMTP credentials in your deployment secret manager. Generate a new key with:
+
+```sh
+node -p "require('node:crypto').randomBytes(32).toString('base64url')"
+```
+
+Send each recovery POST with `Content-Type: application/json`, an allowlisted `Origin`, and `X-CSRF-Protection: 1`. Browser clients should use `credentials: 'include'` so a successful reset can clear the refresh cookie.
+
+| Request | JSON body | Success | Per-IP limit per 15 minutes |
+| --- | --- | --- | --- |
+| `POST /api/auth/forgot-password` | `{"email":"user@example.com"}` | `202` with the same generic response for all valid email requests, including when delivery fails or capacity is full | 10 |
+| `POST /api/auth/verify-otp` | `{"email":"user@example.com","otp":"012345"}` | `200` with `{ "resetToken": "…" }` | 30 |
+| `POST /api/auth/reset-password` | `{"resetToken":"…","password":"…"}` | `204` and clears the caller's refresh cookie | 10 |
+
+An OTP is a six-digit string and may start with zero. It expires after five minutes and allows five verification attempts. Each account has a 60-second resend cooldown, including after a delivery failure. A successful verification consumes the OTP and issues a single-use reset token that expires after five minutes. A resend leaves any existing reset token usable until it expires, is redeemed, or is replaced by another successful OTP verification. Keep reset tokens in memory and out of URLs and logs.
+
+Use a password of at least 15 characters and at most 72 UTF-8 bytes. A successful reset immediately invalidates all access and refresh credentials issued before the reset. Sign in again with the new password. Invalid or expired recovery credentials return `401 INVALID_RECOVERY`. Recovery returns `503 AUTH_UNAVAILABLE` while disabled or the database is unavailable.
+
+Route limits are per backend instance and apply alongside the existing auth limits. The account cooldown and attempt budget are stored in the database and apply across instances and IP addresses. Email delivery runs in the background with bounded capacity. A process restart can interrupt delivery, in which case an eligible user can request another code after the cooldown.
+
 ### First Admin Bootstrap
 
 Before opening registration to the public, designate one operator to create the first Admin. Register a Reporter through `POST /api/auth/register` using operator-generated credentials, verify control of the account through a separate trusted channel, and confirm that no Admin exists.
