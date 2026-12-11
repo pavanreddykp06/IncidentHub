@@ -1,5 +1,5 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { errors, jwtVerify, SignJWT } from 'jose';
+export { newOpaqueToken as newRefreshToken, opaqueTokenDigest as refreshDigest } from '../security/opaque-token.js';
 
 const algorithm = 'HS256';
 const objectId = /^[a-f0-9]{24}$/;
@@ -44,15 +44,4 @@ export function createAccessTokens(config, now = () => new Date()) {
       return { userId: payload.sub, sessionId: payload.sid };
     },
   };
-}
-
-export function newRefreshToken() {
-  return randomBytes(32).toString('base64url');
-}
-
-export function refreshDigest(token) {
-  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-  const bytes = Buffer.from(token, 'base64url');
-  if (bytes.toString('base64url') !== token) return null;
-  return createHash('sha256').update(bytes).digest('hex');
 }

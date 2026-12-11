@@ -47,24 +47,28 @@ export function requireJson(req, _res, next) {
   return next();
 }
 
-export function createAuthLimits({ perIp = 60, perLogin = 10, windowMs = 15 * 60 * 1000 } = {}) {
-  const options = {
+export function createRequestLimiter({ windowMs = 15 * 60 * 1000, ...options }) {
+  return rateLimit({
     windowMs,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (_req, _res, next) => next(Object.assign(new Error(), { type: 'auth.rate.exceeded' })),
-  };
-  const login = rateLimit({
     ...options,
+  });
+}
+
+export function createAuthLimits({ perIp = 60, perLogin = 10, windowMs } = {}) {
+  const login = createRequestLimiter({
+    windowMs,
     identifier: 'auth-login',
     limit: perLogin,
     keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.authLogin.email}`,
   });
   return {
-    perIp: rateLimit({ ...options, identifier: 'auth-ip', limit: perIp }),
-    forgotPassword: rateLimit({ ...options, identifier: 'auth-forgot-password', limit: 10 }),
-    verifyOtp: rateLimit({ ...options, identifier: 'auth-verify-otp', limit: 30 }),
-    resetPassword: rateLimit({ ...options, identifier: 'auth-reset-password', limit: 10 }),
+    perIp: createRequestLimiter({ windowMs, identifier: 'auth-ip', limit: perIp }),
+    forgotPassword: createRequestLimiter({ windowMs, identifier: 'auth-forgot-password', limit: 10 }),
+    verifyOtp: createRequestLimiter({ windowMs, identifier: 'auth-verify-otp', limit: 30 }),
+    resetPassword: createRequestLimiter({ windowMs, identifier: 'auth-reset-password', limit: 10 }),
     login(req, res, next) {
       const result = loginSchema.safeParse(req.body);
       if (!result.success) return next(Object.assign(new Error(), { type: 'auth.input.invalid' }));
