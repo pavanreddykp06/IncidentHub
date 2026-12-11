@@ -14,7 +14,7 @@
 | ID  | Activity                                        | Status   |
 | --- | ----------------------------------------------- | -------- |
 | C01 | Backend architecture and database integration   | Verified |
-| C02 | JWT authentication and role-based authorization | Planned  |
+| C02 | JWT authentication and role-based authorization | Verified |
 | C03 | Email OTP and password recovery                 | Planned  |
 | C04 | Incident management and guest reporting         | Planned  |
 | C05 | Testing, debugging and refactoring              | Planned  |
@@ -204,13 +204,138 @@ The resulting backend provides a reusable foundation for authentication, inciden
 
 ---
 
-## C02 — JWT Authentication and Role-Based Authorization
+## C02 - JWT Authentication and Role-Based Authorization
 
-Status: Planned
+### Activity Details
 
-Implement secure authentication, password hashing, session management, role-based authorization and ownership checks.
+- Date: 11 December 2026
+- Branch: `feature/authentication-rbac`
+- CodeZero work item: `6b1b941f64032c35505277db`
+- AI provider: OpenAI Codex
+- Status: Verified
+- CodeZero task completion: 5/5
 
-Independent verification will include valid and invalid login, missing or expired tokens, refresh token reuse, privilege escalation and unauthorized access.
+### Objective
+
+Implement secure authentication and reusable authorization middleware for IncidentHub.
+
+### Prompt Summary
+
+CodeZero was instructed to plan and implement JWT authentication, secure password hashing, rotating refresh sessions, role-based authorization, authentication endpoints, environment validation and automated tests.
+
+The implementation was restricted to authentication and authorization. Password recovery, incident management and frontend integration were excluded from this activity.
+
+### Implementation
+
+CodeZero completed five planned tasks:
+
+1. Authentication configuration and dependencies.
+2. User model, password hashing and account registration.
+3. JWT access tokens, refresh sessions and authorization middleware.
+4. Authentication endpoints and request security.
+5. Testing, verification and documentation.
+
+### Files Created or Modified
+
+| File or directory | Purpose |
+|---|---|
+| `server/src/auth/` | Authentication services, validation, passwords, tokens and sessions |
+| `server/src/models/user.js` | User schema and repository |
+| `server/src/models/refresh-session.js` | Persistent refresh sessions |
+| `server/src/middleware/authenticate.js` | JWT and session authentication |
+| `server/src/middleware/authorize.js` | Reusable authorization guards |
+| `server/src/middleware/auth-request-security.js` | Authentication request protection |
+| `server/src/routes/auth.routes.js` | Authentication API endpoints |
+| `server/src/config/env.js` | Authentication configuration validation |
+| `server/src/app.js` | Authentication middleware and route integration |
+| `server/src/server.js` | Database index initialization and startup |
+| `server/tests/auth-*.test.js` | Authentication configuration, account and session tests |
+| `server/tests/auth.test.js` | Authentication HTTP integration tests |
+| `server/.env.example` | Authentication environment template |
+| `server/package.json` | Authentication dependencies |
+| `README.md` | API documentation and verification instructions |
+
+### Engineering Decisions
+
+- Public registration always creates Reporter accounts.
+- Passwords are hashed using bcrypt with cost factor 12.
+- Short-lived JWT access tokens are separated from opaque refresh tokens.
+- Refresh tokens are stored as SHA-256 digests rather than plaintext.
+- Refresh rotation uses conditional atomic database updates.
+- Refresh-token replay revokes the affected session.
+- Authentication checks current account status and role from the database.
+- Refresh tokens use HttpOnly cookies.
+- Authentication requests use restricted CORS, CSRF protection and rate limiting.
+- The first administrator is provisioned through controlled database administration rather than public registration.
+- Required database indexes are initialized before HTTP startup.
+
+### Challenges and Human Intervention
+
+| Challenge | Resolution |
+|---|---|
+| CodeZero could not create its plan file | Developer manually created and submitted the reviewed plan |
+| PowerShell blocked npm.ps1 | Developer installed dependencies and ran tests using npm.cmd |
+| CodeZero could not execute approved npm.cmd commands | Independent terminal results were supplied to CodeZero |
+| Deprecated Mongoose validateSync usage | CodeZero replaced it with asynchronous validation; regression tests passed without warnings |
+| Disposable database name exceeded Atlas limits | Shortened the prefix to ihc02_ and corrected README validation |
+| Temporary connection URI contained an empty password | Re-entered the password securely and verified database connectivity |
+| External verifier used isActive instead of active | Corrected the verification script; all three deactivation checks passed |
+
+The database naming and account-deactivation issues were verification-process mistakes, not defects in the authentication implementation.
+
+### Independent Verification
+
+The developer independently executed:
+
+- `npm.cmd --prefix server test`
+- `npm.cmd --prefix server audit`
+- `git diff --check`
+
+Results:
+
+- Automated tests: 38 passed, zero failed or skipped.
+- Dependency audit: zero reported vulnerabilities.
+- Git whitespace validation: passed.
+- Live authentication lifecycle: 14/14 checks passed.
+- Concurrent registration and refresh: seven checks passed, one conditional check skipped.
+- Database indexes: all six verified, including zero-second TTL expiration.
+- Database security: 15 checks passed initially; three additional checks passed after correcting the external verifier.
+- Browser session lifecycle: 6/6 checks passed.
+- HttpOnly refresh cookie storage and removal after logout confirmed.
+
+Live verification used a disposable MongoDB database and a scoped temporary database user.
+
+### Evidence
+
+- [Authentication planning](screenshots/codezero/10-authentication-planning.png)
+- [Approved implementation plan](screenshots/codezero/11-authentication-plan-approved.png)
+- [Independent automated tests](screenshots/codezero/14-authentication-final-tests.png)
+- [Corrected account deactivation](screenshots/codezero/25-authentication-account-deactivation.png)
+- [Browser logout verification](screenshots/codezero/27-authentication-browser-logout.png)
+- [CodeZero task completion](screenshots/codezero/28-authentication-tasks-completed.png)
+
+### Outcome and Learning
+
+CodeZero converted authentication requirements into a modular implementation with reusable security middleware and automated tests.
+
+Independent testing verified the main authentication workflows and identified mistakes in the external verification process. Reviewing the actual user schema resolved the deactivation test discrepancy without unnecessary application changes.
+
+The activity also demonstrated the importance of balancing verification depth against project delivery deadlines.
+
+### Remaining Limitations
+
+- Production HTTPS cookie behavior remains unverified.
+- Additional unauthorized-origin browser testing was deferred.
+- React authentication integration remains pending.
+- Frontend refresh coordination across browser tabs remains pending.
+- Rate limiting currently uses in-memory counters.
+- Incident-specific ownership and authorization checks remain pending.
+- Password recovery and password-reset session revocation belong to C03.
+- Passing tests and dependency audits do not constitute a comprehensive security audit.
+
+### Git Reference
+
+Implementation commit: `c60a250`.
 
 ## C03 — Email OTP and Password Recovery
 
