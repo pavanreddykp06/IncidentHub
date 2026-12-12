@@ -49,7 +49,7 @@ The developer exercised the real React frontend and Express backend against the 
 
 The developer used standalone Codex to update registration and password reset. Both use a shared dependency-free validator and display a live five-item checklist. New passwords require at least eight Unicode code points, including an ASCII uppercase letter, lowercase letter, digit and punctuation character. The maximum is 72 UTF-8 bytes. Existing passwords remain valid for login.
 
-Offline regression verified valid and invalid composition, code-point and byte boundaries, and legacy-password login. An invalid password left the same reset grant usable for a subsequent successful reset. That reset invalidated earlier access and refresh sessions. The developer subsequently confirmed independent regression and browser checklist verification. Live Atlas registration and real-email recovery under the revised policy are unconfirmed.
+Offline regression verified valid and invalid composition, code-point and byte boundaries, and legacy-password login. An invalid password left the same reset grant usable for a subsequent successful reset. That reset invalidated earlier access and refresh sessions. The developer subsequently confirmed independent regression and browser checklist verification. Live Atlas registration under the revised policy was subsequently confirmed by the developer. Real-email recovery under the revised policy remains unconfirmed.
 
 ### Automation outcomes and remaining limits
 
@@ -57,7 +57,11 @@ Offline regression verified valid and invalid composition, code-point and byte b
 - Automated post-recovery verification received HTTP 401 where HTTP 200 was expected. The cause remains unresolved. Manual reset and repeated sign-in succeeded. Independent C03 live verification and the latest offline recovery regression verified previous-session invalidation.
 - Earlier responsive checks passed **36/36** combinations of six public pages at 360, 390, 768, 1024, 1440 and 1920 px. Authenticated mobile workflows have partial coverage. Vitest installation was deferred after npm dependency-resolution errors; a dedicated automated frontend unit-test suite remains outstanding.
 - Production deployment, HTTPS, cross-site cookie behavior and production SMTP remain unverified. Live database outage and reconnection behavior also remains unverified.
-- Comprehensive penetration testing and measured code coverage were outside this verification. Cleanup of temporary resources and normal operation against the primary database await separate confirmation.
+- Comprehensive penetration testing and measured code coverage were outside this verification. The developer subsequently confirmed temporary resource cleanup and primary database startup; cleanup was not independently inspected.
+
+### Primary database demonstration — 12 December 2026
+
+The developer resolved an Atlas network access startup blocker by updating the IP allowlist; the backend health endpoint returned `{"status":"ok"}`. The developer registered accounts, bootstrapped Admin, promoted an Engineer and configured six fictional incidents with comments and lifecycle states. Screenshots show Admin six incidents, Engineer four and Reporter five, and three active accounts. Guest tracking screenshot shows the input form, not a successful result; successful tracking was verified in the earlier isolated manual workflow. The mobile screenshots show landing and Admin dashboard, not exhaustive mobile testing. See the [application gallery](../README.md#application-screenshots). No new automated suite was run for this documentation revision.
 
 ## C01 — Backend Foundation
 

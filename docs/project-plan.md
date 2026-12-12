@@ -88,11 +88,8 @@ Automated Chrome timed out waiting for the Reporter dashboard. Automated post-re
 
 The frontend uses React, Vite, Tailwind, React Router, native Fetch and Recharts. The Express backend uses Mongoose and MongoDB Atlas. Recovery challenges and grants are stored on user records. Incident, comment and activity updates use database transactions where linked writes must succeed together.
 
-## Pending submission tasks
+## Demonstration and submission status
 
-- Review the final README.
-- Verify normal primary-database startup and set up accounts.
-- Prepare demonstration evidence.
-- Confirm cleanup of temporary verification resources.
-- Complete the final Git commit, merge and push.
-- Submit the assessment.
+Primary Atlas startup succeeded after the developer updated network access; health returned HTTP 200. The developer configured Admin, Engineer and Reporter accounts, six fictional incidents, assignments, severity, statuses and comments. Fifteen application screenshots are available in [the README gallery](../README.md#application-screenshots). Temporary verification resource cleanup was confirmed by the developer, not independently inspected. A video was intentionally omitted in favor of the screenshot walkthrough.
+
+Remaining: review the revised documentation, commit and push, and submit the assessment.

@@ -1,14 +1,30 @@
 # IncidentHub — IT Incident Management System
 
-IncidentHub is a full-stack MERN application for IT teams. A report that starts at a service desk or a guest intake form gets a reference, an owner and a visible path to resolution. Reporters can follow their own issues, engineers can coordinate fixes, and administrators can see which incidents still need attention.
+**Report. Prioritize. Resolve.** A full-stack MERN workspace for coordinating IT incidents from initial report to closure.
 
-## Features
+![MERN](https://img.shields.io/badge/Stack-MERN-2563eb) ![React](https://img.shields.io/badge/Frontend-React-149eca) ![Node](https://img.shields.io/badge/Backend-Node.js-43853d) ![MongoDB](https://img.shields.io/badge/Database-MongoDB_Atlas-47a248)
 
-- Register, sign in, refresh a session across browser tabs, and recover access using an emailed one-time code.
-- Create, search, filter, sort and paginate incidents. Assign an engineer, set severity, and keep comments alongside the activity history.
-- Review a role-scoped dashboard with a 30-day incident trend, status, severity and category distributions, and recent incidents.
-- Manage account roles and activation through the Admin interface. Guests can submit and track an individual incident without an account.
-- Use the React interface on desktop or mobile with labeled fields, visible keyboard focus, skip links, keyboard-operated dialogs and reduced-motion support.
+[Features](#key-features) · [Application screenshots](#application-screenshots) · [Local setup](#local-installation-and-setup) · [Testing](#testing-and-verification) · [CodeZero](#codezero-assessment-experience)
+
+![IncidentHub landing page](docs/screenshots/application/01-landing-page.png)
+
+## Problem statement
+
+IT incidents reported through scattered emails, chats and spreadsheets can lack clear ownership, consistent prioritization and visibility into resolution. Reporters may not know who is handling an issue, while support teams struggle to identify urgent work and track progress.
+
+## Proposed solution
+
+IncidentHub centralizes incident intake, severity classification, engineer assignment, status tracking and collaboration in one role-based workspace. Registered users follow their permitted incidents, administrators coordinate the response, and guests can track their own reports without creating an account.
+
+## Key features
+
+- **Authentication:** registration, login, rotating refresh sessions, logout and email OTP password recovery.
+- **Incident management:** create, search, filter, sort and paginate reports; classify severity as Low, Medium, High or Critical; assign engineers and enforce lifecycle transitions.
+- **Collaboration:** persistent comments and activity history, with archive, restore and reopen controls for administrators.
+- **Analytics:** role-scoped dashboard with 30-day trends, status, severity and category distributions and recent incidents.
+- **User administration:** manage roles and account activation, with protection against removing the last active Admin.
+- **Guest portal:** submit without an account and track using a reference and private token.
+- **Responsive interface:** desktop and mobile layouts, keyboard focus, labeled fields and reduced-motion support.
 
 ## Technology stack
 
@@ -18,6 +34,19 @@ IncidentHub is a full-stack MERN application for IT teams. A report that starts 
 | API and storage | Node.js, Express, Mongoose, MongoDB Atlas |
 | Authentication and validation | jose, bcrypt, Zod, Nodemailer, Helmet, CORS and Express Rate Limit |
 | Verification | Node.js built-in test runner, ESLint, npm audit, isolated Atlas integration and browser checks |
+
+## System architecture
+
+```mermaid
+flowchart LR
+    A[React / Vite client] -->|REST API / JSON| B[Express API]
+    B --> C[Authentication and role checks]
+    C --> D[Incident and account services]
+    D --> E[(MongoDB Atlas)]
+    D --> F[SMTP email recovery]
+```
+
+The shared password validator is used by both client and server. Related incident, comment and activity writes use MongoDB transactions.
 
 ## Roles and incident lifecycle
 
@@ -30,7 +59,171 @@ IncidentHub is a full-stack MERN application for IT teams. A report that starts 
 
 The normal sequence is **Open → Investigating → In Progress → Resolved → Closed**. Assignment is a separate operation. An Admin can reopen a Resolved or Closed incident to Open. Archiving removes an incident from active views and guest tracking. Restoration returns it to the active scope.
 
-### First Admin setup
+```mermaid
+flowchart LR
+    O[Open] --> I[Investigating] --> P[In Progress] --> R[Resolved] --> C[Closed]
+    R -->|Admin reopen| O
+    C -->|Admin reopen| O
+```
+
+## Application screenshots
+
+Captured from the local application using fictional demonstration incidents. The landing preview is illustrative sample data; authenticated dashboards show actual demonstration records. Personal email and internal account identifiers are redacted.
+
+### Authentication
+
+**Sign in**
+
+![Sign in](docs/screenshots/application/02-login.png)
+
+**Registration and password checklist**
+
+![Registration and password checklist](docs/screenshots/application/03-register.png)
+
+### Admin workspace
+
+**Organization-wide dashboard: six incidents**
+
+![Organization-wide dashboard: six incidents](docs/screenshots/application/04-admin-dashboard.png)
+
+**Search, filters and incident list**
+
+![Search, filters and incident list](docs/screenshots/application/05-admin-incidents.png)
+
+**Critical incident, comments and engineer assignment**
+
+![Critical incident, comments and engineer assignment](docs/screenshots/application/06-incident-details.png)
+
+**Account roles and activation controls**
+
+![Account roles and activation controls](docs/screenshots/application/07-user-management.png)
+
+### Engineer workspace
+
+**Four assigned incidents**
+
+![Four assigned incidents](docs/screenshots/application/08-engineer-dashboard.png)
+
+**Scoped incident list and status badges**
+
+![Scoped incident list and status badges](docs/screenshots/application/09-engineer-incident.png)
+
+### Reporter workspace
+
+**Five own incidents**
+
+![Five own incidents](docs/screenshots/application/10-reporter-dashboard.png)
+
+**Authenticated reporting form**
+
+![Authenticated reporting form](docs/screenshots/application/11-create-incident.png)
+
+### Guest portal
+
+**Guest submission form**
+
+![Guest submission form](docs/screenshots/application/12-guest-report.png)
+
+**Reference and token tracking form**
+
+![Reference and token tracking form](docs/screenshots/application/13-guest-tracking.png)
+
+### Responsive mobile interface
+
+| Landing page | Admin dashboard |
+| --- | --- |
+| <img src="docs/screenshots/application/14-mobile-landing.png" width="280" alt="Mobile landing page"> | <img src="docs/screenshots/application/15-mobile-dashboard.png" width="280" alt="Mobile Admin dashboard"> |
+
+## Demonstration walkthrough
+
+The local demonstration contains three registered accounts and six fictional incidents, including one guest report. Admin sees six, Engineer four assigned records and Reporter five own reports. The status distribution is two Open and one each Investigating, In Progress, Resolved and Closed.
+
+1. Register a Reporter, create an incident and add a comment.
+2. Bootstrap the first Admin as described below, then promote another registered account to Engineer. Assign an incident and set its severity.
+3. Sign in as the assigned Engineer and progress its status. Compare the role-scoped dashboards and incident lists.
+4. Sign out, submit a guest report, save the receipt privately and track with both credentials.
+5. With SMTP enabled, recover an account using an email address you control.
+
+## Local installation and setup
+
+### 1. Prerequisites
+
+Install Git, npm and a patched Node.js 22.x release (22.14 or later). Use MongoDB Atlas with transaction support. Gmail SMTP is optional unless testing email recovery.
+
+All commands below are for **Windows Command Prompt (CMD)**, from the repository root.
+
+### 2. Clone and install
+
+```cmd
+git clone https://github.com/pavanreddykp06/IncidentHub.git
+cd IncidentHub
+npm --prefix server ci
+npm --prefix client ci
+copy server\.env.example server\.env
+copy client\.env.example client\.env.local
+```
+
+For an existing checkout, do not overwrite working environment files.
+
+### 3. Configure MongoDB Atlas and environment
+
+Create a database user with `readWrite` restricted to the intended database, including collection and index creation. Add your backend machine's outbound IP to Atlas Network Access. In Connect → Drivers → Node.js, obtain the URI, include the database name in its path and percent-encode reserved credential characters.
+
+```cmd
+notepad server\.env
+notepad client\.env.local
+```
+
+Use the checked-in [server example](server/.env.example) and [client example](client/.env.example) as the configuration reference.
+
+| Variable | Configuration |
+| --- | --- |
+| `MONGODB_URI` | Private Atlas URI with database name |
+| `NODE_ENV` | `development` |
+| `PORT` | `5000` |
+| `CORS_ORIGINS` | `http://localhost:5173` |
+| `JWT_ACCESS_SECRET` | Independent random signing key |
+| `JWT_ACCESS_ISSUER`, `JWT_ACCESS_AUDIENCE` | Keep example defaults |
+| `PASSWORD_RECOVERY_SECRET` | Separate random key when SMTP enabled |
+| `VITE_API_BASE_URL` | `http://localhost:5000/api` (client file) |
+
+Generate a random key with the following CMD command; run it separately for each required secret and save the values privately in `server/.env`. Do not record the output in screenshots or logs. Reuse keys across restarts.
+
+```cmd
+node -p "require('node:crypto').randomBytes(32).toString('base64url')"
+```
+
+For email recovery, enable Gmail two-step verification and create an app password if supported by your account. Configure `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER` (sending mailbox), `SMTP_PASS` (app password), and `SMTP_FROM` (authorized sender). Port 465 with `SMTP_SECURE=true` is an alternative. To disable recovery, omit all six SMTP variables and the recovery secret. Never commit private environment files.
+
+### 4. Terminal 1 — Backend
+
+Open CMD in the repository root and run:
+
+```cmd
+npm --prefix server run dev
+```
+
+The backend listens on port 5000 after connecting to Atlas and creating indexes. Keep this terminal running.
+
+### 5. Terminal 2 — Frontend
+
+Open a second CMD in the same repository root:
+
+```cmd
+npm --prefix client run dev -- --port 5173 --strictPort
+```
+
+Open [http://localhost:5173](http://localhost:5173). Keep both terminals running.
+
+### 6. Terminal 3 — Health verification
+
+```cmd
+curl -i http://localhost:5000/api/health
+```
+
+Expected HTTP 200 with `{"status":"ok"}`. If startup fails, check Atlas network access, URI, database permissions and port availability. Loss of database readiness returns HTTP 503.
+
+## First Admin setup
 
 Public registration always creates a Reporter. Before opening registration to others, designate one authorized database operator to bootstrap the first Admin.
 
@@ -38,49 +231,6 @@ Public registration always creates a Reporter. Before opening registration to ot
 2. In an authenticated database administration interface, confirm the database name, account ObjectId and normalized email. In `users`, match that exact `_id`, `email`, `active: true` and `role: "Reporter"`. Set `role` to `"Admin"` and update `updatedAt` to the current time. Leave upsert disabled. Proceed only if exactly one document was modified.
 3. In `refreshsessions`, match the same ObjectId as `userId` and `revokedAt: null`. Set `revokedAt` to the current time for every match and verify no unrevoked sessions remain for that account.
 4. Sign in again and verify that the profile shows Admin and the Users page opens. Record the operator, time, account ID and outcome without recording credentials. Use the Admin interface for subsequent promotions, including Engineer access.
-
-## Local installation and setup
-
-Use Git, npm, a current patched Node.js 22.x release (22.14 or later), and a MongoDB Atlas deployment supporting transactions. The commands below use PowerShell from the repository root after cloning. On macOS or Linux use `npm` for `npm.cmd` and `cp` for `Copy-Item`.
-
-```powershell
-git clone https://github.com/pavanreddykp06/IncidentHub.git
-cd IncidentHub
-npm.cmd --prefix server ci
-npm.cmd --prefix client ci
-Copy-Item server/.env.example server/.env
-Copy-Item client/.env.example client/.env.local
-```
-
-Use the assessment checkout containing `client/src/pages` and `shared/password-policy.mjs`. The frontend and final documentation are pending publication at the time of this review.
-
-### Configure Atlas and the API
-
-Use an Atlas replica set or sharded deployment. Incident changes, comments and their activity entries use transactions. Create a database user with `readWrite` restricted to the intended application database, including permission to create collections and indexes. Add the backend machine’s outbound IP to the Atlas access list. From **Connect → Drivers → Node.js**, copy the driver URI into `MONGODB_URI` in your private server environment file. Include the intended database name in its path and percent-encode reserved characters in credentials. Use a separate restricted database for integration testing.
-
-Keep the example defaults for `NODE_ENV=development`, `PORT=5000`, `CORS_ORIGINS=http://localhost:5173`, `JWT_ACCESS_ISSUER` and `JWT_ACCESS_AUDIENCE`. The default access lifetime is 600 seconds and the refresh lifetime is 604800 seconds. The client example sets `VITE_API_BASE_URL=http://localhost:5000/api`. Vite exposes this value to browsers. Keep all secrets on the server. [Server environment example](server/.env.example) · [Client environment example](client/.env.example)
-
-### Configure email recovery and start the backend
-
-For Gmail, enable two-step verification and generate an app password for an account that permits app passwords. In the private server environment file, enable `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, and `SMTP_SECURE=false` for required STARTTLS. Set `SMTP_USER` to the sending mailbox, `SMTP_PASS` to its app password, and `SMTP_FROM` to an authorized sender address. Port 465 with `SMTP_SECURE=true` uses implicit TLS. Certificate verification is enabled in both modes.
-
-In **terminal 1**, generate two independent random keys into the current process environment and start the backend from the same shell. The commands capture the key values without displaying them.
-
-```powershell
-$env:JWT_ACCESS_SECRET = node -p "require('node:crypto').randomBytes(32).toString('base64url')"
-$env:PASSWORD_RECOVERY_SECRET = node -p "require('node:crypto').randomBytes(32).toString('base64url')"
-npm.cmd --prefix server run dev
-```
-
-Reuse the same keys across restarts and backend instances. Store deployment keys in a secret manager. To run locally with email recovery disabled, omit all six SMTP variables and the recovery secret. The JWT signing key is required either way. Keep secrets and private environment files out of Git, screenshots and logs.
-
-In **terminal 2**, start Vite on the configured origin. Using a strict port makes an occupied port visible immediately.
-
-```powershell
-npm.cmd --prefix client run dev -- --port 5173 --strictPort
-```
-
-Open **http://localhost:5173**. Check **http://localhost:5000/api/health** in a browser or run `curl.exe -i http://localhost:5000/api/health` on Windows. The backend starts listening after connecting to MongoDB and creating indexes. A healthy connection returns HTTP 200 and `{"status":"ok"}`. Loss of database readiness returns HTTP 503. If startup fails, check the database name, network access, index permissions and port availability.
 
 ## Password policy and security
 
@@ -104,6 +254,7 @@ docs/
   project-plan.md            Scope, permissions and delivery status
   codezero-experience.md     Official activity history and evidence links
   testing-report.md          Verification results and limitations
+  screenshots/application/   Application demonstration
   screenshots/codezero/      Historical assessment evidence
 ```
 
@@ -119,33 +270,24 @@ docs/
 
 Run the offline suite and frontend checks from the repository root. The backend tests require neither Atlas nor SMTP credentials.
 
-```powershell
-npm.cmd --prefix server test
-npm.cmd --prefix client run lint
-npm.cmd --prefix client run build
-npm.cmd --prefix server audit
-npm.cmd --prefix client audit
+```cmd
+npm --prefix server test
+npm --prefix client run lint
+npm --prefix client run build
+npm --prefix server audit
+npm --prefix client audit
 ```
 
 ## CodeZero assessment experience
 
 Four official CodeZero activities were completed for the Frigga Cloud assessment: **C01** backend foundation, **C02** authentication and RBAC, **C03** email OTP recovery, and **C04** incident management and guest tracking. Subsequent backend development added comments, activity history, analytics and user management. Standalone Codex assisted with frontend refinement, independent C05 verification and the final password-policy revision. The developer performed the manual browser checks. [CodeZero activity evidence](docs/codezero-experience.md) · [Project plan](docs/project-plan.md)
 
-## Local demonstration
+## Scope and limitations
 
-1. Register a Reporter, sign in, create an incident and add a comment. Refresh its detail page to see the persisted comment and activity.
-2. As Admin, promote a separate registered account to Engineer, assign the incident and set its severity. As that Engineer, open the assigned incident and advance its status. Compare each role’s incident list and dashboard.
-3. While signed out, open the Guest portal, submit a report, save its receipt privately and use both credentials to track its status.
-4. With SMTP configured, request recovery for a mailbox you control, enter the emailed code, set a new password and sign in again.
-
-Demonstration evidence will be added after normal primary-database startup and account setup are verified.
-
-## Current status and deployment limitations
-
-The application is implemented and verified locally with isolated MongoDB Atlas integration. Production deployment, HTTPS, cross-site cookie behavior and production SMTP remain unverified. Automated Chrome timed out waiting for the Reporter dashboard, and an automated post-recovery check returned an unresolved HTTP 401. Manual dashboard access, reset and repeated sign-in succeeded. Dedicated frontend unit tests and exhaustive authenticated mobile testing remain outstanding. [Detailed testing report](docs/testing-report.md)
-
-For a separate deployment, retain `shared/password-policy.mjs` in a sibling directory to `server/` at runtime and to `client/` at build time. Vite bundles the policy into `client/dist`. Set the public API base before building, serve the static assets over HTTPS and route frontend navigation to `index.html`. Set `NODE_ENV=production` and the exact frontend HTTPS origin in `CORS_ORIGINS` before running `npm --prefix server start`. Production refresh cookies use Secure. Same-site origins can use the default `AUTH_COOKIE_SAME_SITE=lax`; cross-site origins require `none`, HTTPS on both ends and browser support for the cookie.
+The application is published as source code and verified locally; it is not claimed to be deployed in production. Automated Chrome timed out on the Reporter dashboard and a post-recovery automated check returned an unresolved HTTP 401. Manual dashboard and recovery workflows succeeded. Dedicated frontend unit tests, exhaustive authenticated mobile checks, production HTTPS, cross-site cookies and production SMTP remain unverified. See the [detailed testing report](docs/testing-report.md).
 
 ## Author
 
-Pavan Kumar Reddy K P
+**Pavan Kumar Reddy K P** · [GitHub](https://github.com/pavanreddykp06)
+
+Developed for the Frigga Cloud Software Developer Intern assessment.

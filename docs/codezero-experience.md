@@ -411,6 +411,10 @@ After C04, regular backend development delivered comments, activity history, das
 
 C05 completed with documented limits, including the automated Reporter dashboard timeout and an unresolved HTTP 401 in the automated post-recovery check. The isolated API and database run passed 17/17 checks. On 12 December 2026 the developer used standalone Codex for the password-policy revision, which brought the offline regression suite from 61/61 to 62/62 passing. Both C05 and the policy revision are independent work. [Final verification results and limitations](testing-report.md)
 
+## Final demonstration and evidence privacy
+
+The developer subsequently completed primary database startup, account setup and the six-incident demonstration. See the [application screenshots](../README.md#application-screenshots). This is developer demonstration work, not an additional official CodeZero activity. Historical registration, login and browser-cookie screenshots have opaque credential redactions; the original test outcomes remain unchanged. Earlier published Git history may retain original images. The developer confirmed temporary resource cleanup; independent cleanup verification was not performed during documentation revision.
+
 ## Evidence Recording Guidelines
 
 For each activity, record:
