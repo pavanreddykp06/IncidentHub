@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import bcrypt from 'bcrypt';
 import { createAccounts } from '../src/auth/accounts.js';
-import { loginSchema, registrationSchema } from '../src/auth/validation.js';
+import { loginSchema, registrationSchema, resetPasswordSchema } from '../src/auth/validation.js';
 import { User } from '../src/models/user.js';
 
-const registration = { name: '  Test Reporter  ', email: ' TEST@example.com ', password: '  a long password  ' };
+const registration = { name: '  Test Reporter  ', email: ' TEST@example.com ', password: '  A long password!2  ' };
 
 test('validates strict account inputs and counts UTF-8 bytes without modifying passwords', () => {
   const parse = (body) => registrationSchema.safeParse({ ...registration, ...body });
@@ -15,11 +15,26 @@ test('validates strict account inputs and counts UTF-8 bytes without modifying p
     { password: '😀'.repeat(18) + 'a' }]) {
     assert.equal(parse(body).success, false);
   }
-  const password = '😀'.repeat(18);
+  const password = 'Aa1!' + '😀'.repeat(17);
   assert.equal(parse({ password }).data.password, password);
   assert.equal(loginSchema.safeParse({ email: registration.email, password }).success, true);
   assert.equal(loginSchema.safeParse({ email: registration.email, password: password + 'a' }).success, false);
   assert.equal(loginSchema.safeParse({ email: registration.email, password: 'short' }).success, true);
+});
+
+test('registration and reset enforce identical composition, code-point and byte limits', () => {
+  const boundary = 'Aa1!' + '😀'.repeat(17);
+  const cases = [
+    ['Abcdef1!', true], ['Abcde1!', false], ['abcdef1!', false],
+    ['ABCDEF1!', false], ['Abcdefg!', false], ['Abcdef12', false],
+    ['Abcdef1 ', false], ['Abcdef1—', false], ['Aa1!😀😀😀', false],
+    ['Aa1!😀😀😀😀', true], ['  A longer password_2  ', true],
+    [boundary, true], [boundary + 'a', false],
+  ];
+  for (const [password, allowed] of cases) {
+    assert.equal(registrationSchema.safeParse({ ...registration, password }).success, allowed);
+    assert.equal(resetPasswordSchema.safeParse({ resetToken: 'test', password }).success, allowed);
+  }
 });
 
 test('declares normalized unique emails, hides hashes and validates roles', async () => {

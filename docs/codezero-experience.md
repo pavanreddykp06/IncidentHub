@@ -11,7 +11,7 @@
 
 ## Activity Progress
 
-Four of five official CodeZero activities are complete.
+The four completed official CodeZero activities satisfy the requested assessment range of three to five. Each activity records the implementation and limitations at the time of verification.
 
 | ID  | Activity                                        | Status   |
 | --- | ----------------------------------------------- | -------- |
@@ -19,7 +19,6 @@ Four of five official CodeZero activities are complete.
 | C02 | JWT authentication and role-based authorization | Verified |
 | C03 | Email OTP and password recovery                 | Completed |
 | C04 | Incident management and guest reporting         | Completed |
-| C05 | Testing, debugging and refactoring              | Planned  |
 
 ## Environment Setup Verification
 
@@ -187,7 +186,7 @@ The activity demonstrated that AI-generated code requires independent verificati
 
 The resulting backend provides a reusable foundation for authentication, incident management and subsequent application features.
 
-### Remaining Limitations
+### Limitations at the time of verification
 
 - Automated tests use simulated database connections rather than live database operations.
 - Actual MongoDB document creation, retrieval and updates remain untested.
@@ -324,7 +323,7 @@ Independent testing verified the main authentication workflows and identified mi
 
 The activity also demonstrated the importance of balancing verification depth against project delivery deadlines.
 
-### Remaining Limitations
+### Limitations at the time of verification
 
 - Production HTTPS cookie behavior remains unverified.
 - Additional unauthorized-origin browser testing was deferred.
@@ -342,6 +341,8 @@ Implementation commit: `c60a250`.
 ## C03 — Email OTP and Password Recovery
 
 ### Activity Details
+
+The objective was to restore access through mailbox verification while keeping reset authorization single-use and invalidating earlier sessions.
 
 - Branch `feature/password-recovery`, work item `6b1bbf63a25f3964b6496204`.
 - All three approved tasks were completed, covering recovery configuration and persistence, endpoint and authentication integration, and tests and documentation.
@@ -368,13 +369,15 @@ The developer verified real Gmail SMTP delivery and passed all ten live checks a
 - [CodeZero task completion](screenshots/codezero/30-password-recovery-tasks-completed.png)
 - [Automated test results](screenshots/codezero/31-password-recovery-test-results.png)
 
-### Remaining Limitations
+### Limitations at the time of verification
 
 Production SMTP deployment and frontend recovery integration remain pending.
 
 ## C04 — Incident Management and Guest Reporting
 
 ### Activity Details
+
+The objective was to coordinate incident ownership and status changes across roles while letting guests track one report privately.
 
 - Branch `feature/incident-management`, work item `6b1bcbe0d7eb80308e117bed`.
 - All four implementation tasks completed successfully in 10 minutes 56 seconds.
@@ -398,19 +401,15 @@ The developer independently ran the corrected Atlas script. All 15 live checks p
 - [Automated test results](screenshots/codezero/34-incident-management-test-results.png)
 - [Independent Atlas live verification](screenshots/codezero/35-incident-management-live-verification.png)
 
-### Remaining Limitations
+### Limitations at the time of verification
 
 Frontend integration and production deployment verification remain pending. Comments, activity history, dashboard analytics and admin user management remain separate development tasks.
 
-## C05 — Testing, Debugging and Refactoring
+## Subsequent development and independent verification
 
-Status: Planned
+After C04, regular backend development delivered comments, activity history, dashboard analytics and Admin user management in commit `e963508`. Standalone Codex subsequently assisted with React frontend refinement and independent C05 integration and regression verification. The developer exercised the Reporter, Admin, Engineer, Guest and email recovery workflows through the real frontend and isolated Atlas backend.
 
-Review the completed application for security, validation, error handling, maintainability and missing tests.
-
-Independent verification will include defect reproduction, implementation review, regression testing and final integration testing.
-
----
+C05 completed with documented limits, including the automated Reporter dashboard timeout and an unresolved HTTP 401 in the automated post-recovery check. The isolated API and database run passed 17/17 checks. On 12 December 2026 the developer used standalone Codex for the password-policy revision, which brought the offline regression suite from 61/61 to 62/62 passing. Both C05 and the policy revision are independent work. [Final verification results and limitations](testing-report.md)
 
 ## Evidence Recording Guidelines
 

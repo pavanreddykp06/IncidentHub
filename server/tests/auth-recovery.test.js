@@ -13,7 +13,7 @@ const email = 'reporter@example.test';
 const userId = '123456789012345678901234';
 const otp = '012345';
 const oldPassword = 'the old password';
-const password = 'a new private password';
+const password = 'A new private password!2';
 const result = (modifiedCount) => ({ modifiedCount });
 
 async function fixture(t, { enabled = true } = {}) {
@@ -174,6 +174,8 @@ test('recovery is single-use and invalidates all prior access and refresh sessio
   assert.deepEqual(Object.keys(f.state.grant).sort(), ['digest', 'expiresAt']);
   assert.match(f.state.grant.digest, /^[a-f0-9]{64}$/);
   const grant = f.state.grant;
+  await error(await f.reset(resetToken, oldPassword), 400, 'INVALID_INPUT');
+  assert.equal(f.state.grant, grant);
   f.advance(60);
   await accepted(await f.forgot());
   assert.equal(f.state.grant, grant);
