@@ -1,24 +1,63 @@
 # IncidentHub — Testing and Verification Report
 
-## Overview
-
-This document records actual automated and manual verification results for IncidentHub. Pending functionality is listed separately and is not represented as successfully tested.
-
 ## Testing Progress
 
 | Phase | Status |
-
-|---|---|
-
+| --- | --- |
 | C01 — Backend foundation | Verified |
-
 | C02 — Authentication and authorization | Verified |
+| C03 — Password recovery | Verified |
+| C04 — Incident management | Verified |
+| C05 — Final integration and regression testing | Completed independently with standalone Codex and developer manual testing, with the limitations below |
 
-| C03 — Password recovery | Completed |
+Only C01–C04 count toward the assessment’s four official CodeZero activities. Their records below describe the builds, password policies and limitations at the time of each phase.
 
-| C04 — Incident management | Completed |
+## C05 — Independent Final Verification
 
-| C05 — Final integration and regression testing | Pending |
+### Regression and build results
+
+| Backend suite milestone | Tests passed / run |
+| --- | ---: |
+| Backend foundation | 13/13 |
+| Authentication and RBAC | 38/38 |
+| Email OTP recovery | 47/47 |
+| Incident management and guest tracking | 54/54 |
+| Completed backend, initial final regression | 61/61 |
+| Password-policy revision, 12 December 2026 | 62/62 |
+
+Each row reports the entire suite at that milestone. The final suite had zero failures and zero skips. Frontend ESLint and the Vite production build passed. The server and client npm audits each reported zero vulnerabilities. Git whitespace validation passed with Windows line-ending notices.
+
+### Isolated Atlas integration
+
+All **17/17 live API and database checks passed**. The run used a temporary MongoDB Atlas database to protect primary application data. Local preflight checked the launcher and runners, loopback ports and SMTP configuration selection. The launcher verified the restricted database identity and an empty collection list before startup created indexes.
+
+The checks exercised registration, login, refresh and logout, role permissions, incident creation and ownership restrictions, engineer assignment, severity and status changes, comment persistence and activity history. A forced transaction abort rolled back both the incident change and its activity entry. Further checks verified guest tracking, invalid-token rejection, archive and restore, dashboard counts and distributions by role, account deactivation and session invalidation, and protection of the last active Admin during concurrent changes.
+
+### Developer manual browser verification
+
+The developer exercised the real React frontend and Express backend against the isolated Atlas database. Dashboard counts describe the records present at the time of review.
+
+| Workflow | Observed result |
+| --- | --- |
+| Reporter | Signed in, viewed the scoped dashboard and incident list, created **Employee portal login unavailable**, and added a comment. After a page refresh, the comment and activity history were still visible. |
+| Admin | Signed in and saw six incidents on the dashboard. Opened the incident list and user management, assigned the Reporter’s incident to Engineer Daniel Chen, advanced its status through permitted transitions, and viewed the assignment, comments and activity history. |
+| Engineer | Signed in and saw three incidents on the scoped dashboard. Opened the assigned incident, changed **In Progress** to **Resolved**, and confirmed the status after refresh. The Admin user management link and the assignment and archive controls were absent. |
+| Guest | Submitted an incident while signed out, received tracking credentials, and used them in the guest tracking interface to retrieve its public status. |
+| Email recovery | Received a real OTP by email, reset the password in the frontend, signed in with the new password, signed out and signed in again successfully. |
+
+### Password-policy revision — 12 December 2026
+
+The developer used standalone Codex to update registration and password reset. Both use a shared dependency-free validator and display a live five-item checklist. New passwords require at least eight Unicode code points, including an ASCII uppercase letter, lowercase letter, digit and punctuation character. The maximum is 72 UTF-8 bytes. Existing passwords remain valid for login.
+
+Offline regression verified valid and invalid composition, code-point and byte boundaries, and legacy-password login. An invalid password left the same reset grant usable for a subsequent successful reset. That reset invalidated earlier access and refresh sessions. The developer subsequently confirmed independent regression and browser checklist verification. Live Atlas registration and real-email recovery under the revised policy are unconfirmed.
+
+### Automation outcomes and remaining limits
+
+- Automated Chrome integration timed out waiting for the Reporter dashboard. The developer subsequently verified login and dashboard rendering manually. Standalone Codex usage limits interrupted automation, and the developer completed the remaining essential browser workflows.
+- Automated post-recovery verification received HTTP 401 where HTTP 200 was expected. The cause remains unresolved. Manual reset and repeated sign-in succeeded. Independent C03 live verification and the latest offline recovery regression verified previous-session invalidation.
+- Earlier responsive checks passed **36/36** combinations of six public pages at 360, 390, 768, 1024, 1440 and 1920 px. Authenticated mobile workflows have partial coverage. Vitest installation was deferred after npm dependency-resolution errors; a dedicated automated frontend unit-test suite remains outstanding.
+- Production deployment, HTTPS, cross-site cookie behavior and production SMTP remain unverified. Live database outage and reconnection behavior also remains unverified.
+- Comprehensive penetration testing and measured code coverage were outside this verification. Cleanup of temporary resources and normal operation against the primary database await separate confirmation.
 
 ## C01 — Backend Foundation
 
@@ -47,55 +86,32 @@ The Windows npm.cmd wrapper was used because CodeZero's PowerShell environment b
 ### Automated Test Summary
 
 | Metric | Actual result |
-
 |---|---|
-
 | Total tests | 13 |
-
 | Passed | 13 |
-
 | Failed | 0 |
-
 | Cancelled | 0 |
-
 | Skipped | 0 |
-
 | Todo | 0 |
-
 | Pass rate | 100% |
-
 | Duration | 2611.3775 ms |
 
 ### Individual Automated Test Results
 
 | ID | Test case | Result |
-
 |---|---|---|
-
 | C01-T01 | Parse production environment and normalize CORS origins | Passed |
-
 | C01-T02 | Apply default environment, port and empty CORS allowlist | Passed |
-
 | C01-T03 | Reject missing and invalid MongoDB URIs safely | Passed |
-
 | C01-T04 | Validate PORT and NODE_ENV | Passed |
-
 | C01-T05 | Reject invalid CORS origins, wildcards, credentials and URL components | Passed |
-
 | C01-T06 | Report database readiness changes without caching or requiring an Origin header | Passed |
-
 | C01-T07 | Allow configured origins and preflight requests without credentials | Passed |
-
 | C01-T08 | Reject disallowed origins and preflight requests | Passed |
-
 | C01-T09 | Return consistent JSON errors for unknown routes, malformed JSON and oversized bodies | Passed |
-
 | C01-T10 | Return a sanitized HTTP 500 when readiness checking throws | Passed |
-
 | C01-T11 | Connect to the database before listening and close HTTP before disconnecting | Passed |
-
 | C01-T12 | Clean up the database when HTTP startup fails | Passed |
-
 | C01-T13 | Clean up a failed database connection without opening the HTTP port | Passed |
 
 Evidence: [Automated test results](screenshots/codezero/04-automated-test-results.png)
@@ -153,15 +169,10 @@ Result: No blocking issues identified within the C01 scope during the AI-assiste
 ### Manual Integration Testing
 
 | ID | Test | Expected result | Actual result | Status |
-
 |---|---|---|---|---|
-
 | C01-M01 | Start backend with valid Atlas configuration | Database connects before HTTP startup | Backend listening on port 5000 | Passed |
-
 | C01-M02 | GET /api/health | HTTP 200 and status ok | HTTP 200 OK, status ok | Passed |
-
 | C01-M03 | GET /api/unknown | HTTP 404 and standardized error | HTTP 404 Not Found, developer-confirmed | Passed |
-
 | C01-M04 | Stop backend using Ctrl+C | Server stops accepting requests | ECONNREFUSED 127.0.0.1:5000 | Passed |
 
 ### Health API Response
@@ -230,7 +241,7 @@ This confirms that the HTTP server was no longer accepting requests. Live MongoD
 
 - Comprehensive application security testing remains pending.
 
-## C02 - Authentication and Authorization
+## C02 — Authentication and Authorization
 
 - Verification date: 11 December 2026
 - Branch: `feature/authentication-rbac`
@@ -408,73 +419,41 @@ Frontend integration and production deployment verification remain pending. Comm
 ## Functional and Security Test Status
 
 | Test | Expected result | Status |
-
 |---|---|---|
-
 | Register and duplicate email | Success then conflict | Verified in C02 |
-
 | Register with admin role | Rejected or forced Reporter | Verified in C02 |
-
 | Login wrong password | HTTP 401 | Verified in C02 |
-
 | Missing or expired JWT | HTTP 401 or valid refresh | Verified in C02 |
-
 | Refresh reuse or logout | Revoked refresh rejected | Verified in C02 |
-
 | Reporter attempts incident assignment | HTTP 403 | Verified by C04 automated tests |
-
 | Reporter accesses another incident | Denied | Verified live in C04 |
-
 | Deactivated account | Access denied | Verified in C02 |
-
 | Email OTP delivery | Real email received | Verified live in C03 |
-
 | Wrong, expired or reused OTP | Rejected | Verified by C03 automated tests |
-
 | Reset password | New password works and old sessions are invalidated | Verified live in C03 |
-
 | Reset-token replay | Rejected | Verified live in C03 |
-
 | Production SMTP deployment | Recovery email delivered through production SMTP | Pending |
-
-| Frontend recovery integration | Complete recovery through the frontend | Pending |
-
-| Guest submits incident | Persisted and tracking credentials issued | Verified live in C04 |
-
+| Frontend recovery integration | Complete reset and subsequent sign-in | Developer manual browser check passed; automated post-recovery check returned HTTP 401. |
+| Guest submits and tracks an incident | Receipt issued and public status retrievable | Verified live in C04, in the final isolated API run and through the guest interface manually. |
 | Guest tracks with a missing or incorrect token | No private data disclosed | Verified by C04 automated tests |
-
 | Invalid incident fields | Validation error | Verified by C04 automated tests |
-
 | Assign inactive or non-engineer user | Rejected | Verified by C04 automated tests |
-
 | Engineer updates unassigned incident | Denied | Verified by C04 automated tests |
-
 | Invalid status transition | Rejected | Verified by C04 automated tests |
-
 | Resolve or reopen incident | Expected status | Verified live in C04 |
-
 | Search, filter and pagination | Correct scoped records | Verified by C04 automated tests |
-
-| Dashboard | Counts match authorized database records | Pending |
-
-| Comments and audit | Correct actor and permissions | Pending |
-
+| Dashboard | Counts match authorized database records | Verified by isolated live API checks and manual Reporter, Admin and Engineer dashboard review. |
+| Comments and activity history | Scoped reads and persistent updates | Verified by live API checks, including transaction rollback, and manual browser refresh. |
 | Live network or database failure | Safe error response and UI state | Pending |
-
-| Responsive UI | Major workflows usable on mobile and desktop | Pending |
+| Responsive UI | Public routes fit supported viewports | 36/36 public page and width combinations passed. Exhaustive authenticated mobile testing remains outstanding. |
 
 ## Defect and Retest Log
 
 | Issue | Resolution | Retest result |
-
 |---|---|---|
-
 | CodeZero HTTP 502 | Retried existing work item | Implementation resumed |
-
 | Git dubious ownership | Repository-specific safe.directory configuration | Implementation resumed |
-
 | PowerShell npm.ps1 execution restriction | Used npm.cmd wrapper | 13/13 tests passed |
-
 | Atlas database password unavailable | Reset database user password and configured local environment | Live connection successful |
 
 ## Test Recording Policy

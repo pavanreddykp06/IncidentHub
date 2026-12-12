@@ -17,7 +17,7 @@ const auth = {
 const config = { auth, corsOrigins: [origin], host: '127.0.0.1', port: 0, mongoUri: 'mongodb://127.0.0.1/unused' };
 const userId = '123456789012345678901234';
 const sessionId = 'abcdefabcdefabcdefabcdef';
-const credentials = { email: ' REPORTER@example.com ', password: 'an exact test password' };
+const credentials = { email: ' REPORTER@example.com ', password: 'An exact test password!2' };
 
 async function fixture(t, { limits, secure = false } = {}) {
   const state = { ready: true };
